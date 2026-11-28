@@ -142,11 +142,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1793805836,
-        "narHash": "sha256-WbpaDP8HwD0iHk6iBmXzNgbozyW1UpufqJxBKIl9gcU=",
+        "lastModified": 1795856532,
+        "narHash": "sha256-lsbOWTIsw7h+8locYb/NQVGPG5/OeIuG8AfEcgD8rNM=",
         "ref": "refs/heads/main",
-        "rev": "bef8c900abc971d0dc3dbee5e593d686b046c040",
-        "revCount": 121,
+        "rev": "fb58b54d17c00033b508a97d7822a38f725dd0f4",
+        "revCount": 123,
         "type": "git",
         "url": "ssh://git@github.com/PrestonHager/nixos-secrets.git"
       },
