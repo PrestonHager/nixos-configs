@@ -49,6 +49,9 @@ in
       OIDC_ISSUER = "https://keycloak.prestonhager.com/realms/homelab";
       OIDC_CLIENT_ID = "dashboard";
       REQUIRED_GROUP = "dashboard_admin";
+      # Prometheus publishes on the podman0 gateway (nixos/containers/prometheus.nix).
+      PROMETHEUS_URL = "http://10.88.0.1:9090";
+      GRAFANA_URL = "https://grafana.prestonhager.com";
     };
     extraOptions = [
       # Reach Keycloak through Caddy on the podman0 gateway, like grafana-pod.
