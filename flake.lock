@@ -134,6 +134,26 @@
         "type": "github"
       }
     },
+    "homelab-dashboard": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1795855656,
+        "narHash": "sha256-sW4X1elBdoBza6aVRRh+wF8W3Y/6kgKWU4ILjWVrrRE=",
+        "ref": "refs/heads/main",
+        "rev": "7b02b01c6f6334ec1ca5b43fb3df8ea80a2de61f",
+        "revCount": 5,
+        "type": "git",
+        "url": "ssh://git@github.com/PrestonHager/homelab-dashboard.git"
+      },
+      "original": {
+        "type": "git",
+        "url": "ssh://git@github.com/PrestonHager/homelab-dashboard.git"
+      }
+    },
     "nix-secrets": {
       "inputs": {
         "flake-utils": "flake-utils",
@@ -278,6 +298,7 @@
         "blueprint-framework": "blueprint-framework",
         "disko": "disko",
         "home-manager": "home-manager",
+        "homelab-dashboard": "homelab-dashboard",
         "nix-secrets": "nix-secrets",
         "nixpkgs": "nixpkgs",
         "pterodactyl-dns-records": "pterodactyl-dns-records",
