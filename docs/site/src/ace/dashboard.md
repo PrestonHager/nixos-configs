@@ -4,7 +4,7 @@ The homelab dashboard lives at https://dash.prestonhager.com.
 It's LAN, tailnet and WireGuard only, behind the shared `lanOnly` guard.
 
 The code and design live in the private repo `PrestonHager/homelab-dashboard`.
-Right now it's only a login page; widgets come in later tickets.
+Right now it's a login and a widget grid you can drag and resize; the real widgets come in later tickets.
 
 ## How it's deployed
 
@@ -16,6 +16,14 @@ Right now it's only a login page; widgets come in later tickets.
 - Blackbox probes `https://dash.prestonhager.com/healthz` as an essential target.
 
 The container runs read-only, as `nobody`, with all capabilities dropped and 512 MB of memory.
+
+## Data
+
+Layouts and settings live in SQLite at `/var/lib/homelab-dashboard/dashboard.sqlite`, mounted at `/data` in the container.
+Every layout change is a new row, and the app keeps the last 500 for undo.
+
+`homelab-db-dumps` takes a consistent copy each night as `/stor/backup/dumps/homelab-dashboard.sqlite`, and restic snapshots it with the other dumps.
+To restore, stop `podman-dashboard`, copy the dump back owned by `65534`, and delete any `-wal` and `-shm` files next to it.
 
 To pick up a new version of the app, bump the input and switch:
 
