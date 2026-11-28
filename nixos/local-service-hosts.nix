@@ -32,6 +32,7 @@
 
     # Matrix / wiki / docs / other Caddy vhosts on ace
     "serverdocs.prestonhager.com"
+    "dash.prestonhager.com"
     "homelab.prestonhager.com"
     "matrix.prestonhager.com"
     "spacetime.prestonhager.com"
