@@ -8,7 +8,7 @@
 
 let
   sops-path = builtins.toString inputs.nix-secrets;
-  image = inputs.homelab-dashboard.packages.${pkgs.system}.image;
+  image = inputs.homelab-dashboard.packages.${pkgs.stdenv.hostPlatform.system}.image;
   port = 8092;
 in
 {
