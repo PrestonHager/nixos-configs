@@ -16,7 +16,8 @@ The Service health widget shows every blackbox probe, its uptime and a history s
 - Technitium has a `dash` record and `/etc/hosts` maps it to loopback.
 - Blackbox probes `https://dash.prestonhager.com/healthz` as an essential target.
 
-The container runs read-only, as `nobody`, with all capabilities dropped and 512 MB of memory.
+The container runs read-only, as `nobody`, with all capabilities dropped and 1 GB of memory, since each level 1 answer runs a Claude Code process.
+Claude Code (from nixpkgs) keeps its config in `/data/claude` and scratch files on a small `/tmp` tmpfs.
 
 ## Metrics
 
@@ -62,5 +63,7 @@ sudo bash tests/sso/run.sh dashboard
 
 - `OIDC_CLIENT_SECRET`: the Keycloak client secret. `keycloak-realm-sync` pushes it to Keycloak.
 - `SESSION_SECRET`: signs the session cookies, at least 32 characters. Changing it logs everyone out.
+- `JEV_API_KEY`: the TypeSafe Jev key the ask box routes questions with.
+- `CLAUDE_CODE_OAUTH_TOKEN`: answers level 1 questions on Preston's Claude subscription. Make it on a PC with `claude setup-token`. Without it, the answer dialog says it isn't set.
 
 Make a new session secret with `openssl rand -base64 48`.
