@@ -28,7 +28,8 @@ in
   homelab.keycloak.testUser.groups = [ "dashboard_admin" ];
 
   sops.secrets."dashboard-env" = {
-    # OIDC_CLIENT_SECRET and SESSION_SECRET (at least 32 characters).
+    # OIDC_CLIENT_SECRET, SESSION_SECRET (at least 32 characters), JEV_API_KEY,
+    # and CLAUDE_CODE_OAUTH_TOKEN from `claude setup-token` for level 1 answers.
     sopsFile = "${sops-path}/secrets/containers/dashboard.yaml";
     key = "dashboard-env";
     restartUnits = [ "podman-dashboard.service" "keycloak-realm-sync.service" ];
@@ -58,8 +59,11 @@ in
       # Caddy lets the podman bridge use only the OIDC back-channel paths.
       "--add-host=keycloak.prestonhager.com:10.88.0.1"
       "--dns=192.168.5.5"
-      "--memory=512m"
+      # Each level 1 answer runs a Claude Code process, which needs room.
+      "--memory=1g"
       "--read-only"
+      # Claude Code writes scratch files to /tmp. Its config lives in /data/claude.
+      "--tmpfs=/tmp:rw,size=64m,mode=1777"
       "--cap-drop=ALL"
       "--security-opt=no-new-privileges"
     ];
