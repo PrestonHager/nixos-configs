@@ -72,6 +72,7 @@ let
         "vpn"
         "serverdocs"
         "homelab"
+        "homebridge"
         "update"
         "coolify"
       ];

@@ -27,7 +27,7 @@ Ace itself uses resolver **192.168.5.5** in `hosts/ace/default.nix` (Technitium 
 | Service | Bind | Notes |
 |---------|------|-------|
 | Technitium DNS | `192.168.5.5:53` udp/tcp | **Primary house / game LAN DNS** |
-| Technitium DNS (loopback) | `127.0.0.1:5353` udp/tcp | Local diagnostics / `dig @127.0.0.1 -p 5353` |
+| Technitium DNS (loopback) | `127.0.0.1:5335` udp/tcp | Local diagnostics / `dig @127.0.0.1 -p 5335` (not 5353, which is mDNS) |
 | Technitium UI | `127.0.0.1:5380` tcp | Caddy → `dns.prestonhager.com` |
 | Technitium DoH backend | `127.0.0.1:8053` tcp | DNS-over-HTTP; Caddy terminates TLS |
 | Technitium DoT | `:853` tcp | Native TLS (PFX from Caddy LE cert) |
@@ -413,7 +413,7 @@ dig @192.168.5.5 nova.lc1.nm.us.prestonhager.com +short   # 192.168.5.7
 dig @192.168.5.5 cloud.prestonhager.com +short            # 192.168.5.5
 
 # Loopback (diagnostics)
-dig @127.0.0.1 -p 5353 crux.lc1.nm.us.prestonhager.com +short
+dig @127.0.0.1 -p 5335 crux.lc1.nm.us.prestonhager.com +short
 
 # DoH (POST with wire-format DNS message — preferred by Technitium)
 curl -sS -H 'Content-Type: application/dns-message' \

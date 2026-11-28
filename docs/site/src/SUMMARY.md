@@ -11,6 +11,7 @@
 - [Coolify](ace/coolify.md)
 - [DNS (Technitium)](shared/dns.md)
 - [LanCache (deprecated)](ace/lancache.md)
+- [Homebridge](ace/homebridge.md)
 - [Jellyfin](ace/jellyfin.md)
 - [Matrix](ace/matrix.md)
 - [Monitoring](ace/monitoring.md)

@@ -14,7 +14,7 @@ let
     USE_GENERIC_CACHE = "true";
     LANCACHE_IP = lancacheIp;
     DNS_BIND_IP = dnsBindIp;
-    # Technitium on host loopback :5353; reach from pod via podman0 relay (technitium.nix).
+    # Technitium on host loopback :5335; reach from pod via podman0 relay (technitium.nix).
     UPSTREAM_DNS = "10.88.0.1";
     CACHE_ROOT = cacheRoot;
     CACHE_DISK_SIZE = cacheDiskSize;
