@@ -28,6 +28,7 @@
 - [Pterodactyl Port Forward Plan](ace/pterodactyl-plugin-port-forward-plan.md)
 - [Zitadel](ace/zitadel.md)
 - [Keycloak](ace/keycloak.md)
+- [Homelab Dashboard](ace/dashboard.md)
 
 # PowerEdge hosts
 

@@ -60,6 +60,8 @@ let
     "https://dns.prestonhager.com/"
     # Coolify control plane (nixos/containers/coolify.nix).
     "https://coolify.prestonhager.com/api/health"
+    # Homelab dashboard (nixos/containers/dashboard.nix).
+    "https://dash.prestonhager.com/healthz"
     "http://127.0.0.1/"
   ];
 
