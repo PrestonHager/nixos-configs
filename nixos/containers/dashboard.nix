@@ -10,6 +10,8 @@ let
   sops-path = builtins.toString inputs.nix-secrets;
   image = inputs.homelab-dashboard.packages.${pkgs.stdenv.hostPlatform.system}.image;
   port = 8092;
+  # Layouts and settings, in SQLite. nixos/backup.nix copies it nightly.
+  dataDir = "/var/lib/homelab-dashboard";
 in
 {
   homelab.keycloak.clients.dashboard = {
@@ -32,11 +34,15 @@ in
     restartUnits = [ "podman-dashboard.service" "keycloak-realm-sync.service" ];
   };
 
+  # The app runs as nobody (65534) inside the container.
+  systemd.tmpfiles.rules = [ "d ${dataDir} 0700 65534 65534 -" ];
+
   virtualisation.oci-containers.containers.dashboard = {
     autoStart = true;
     imageFile = image;
     image = "homelab-dashboard:latest";
     ports = [ "127.0.0.1:${toString port}:3000" ];
+    volumes = [ "${dataDir}:/data" ];
     environmentFiles = [ config.sops.secrets."dashboard-env".path ];
     environment = {
       PUBLIC_URL = "https://dash.prestonhager.com";

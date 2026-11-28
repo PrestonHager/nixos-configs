@@ -141,11 +141,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795855656,
-        "narHash": "sha256-sW4X1elBdoBza6aVRRh+wF8W3Y/6kgKWU4ILjWVrrRE=",
+        "lastModified": 1795901801,
+        "narHash": "sha256-nplx456puN3M4XjzkrhIsjXqo3SF88Z2zmi6pmFbXUw=",
         "ref": "refs/heads/main",
-        "rev": "7b02b01c6f6334ec1ca5b43fb3df8ea80a2de61f",
-        "revCount": 5,
+        "rev": "d0f2df954840056d3c8d2d0d6ec1482d4c40b4de",
+        "revCount": 8,
         "type": "git",
         "url": "ssh://git@github.com/PrestonHager/homelab-dashboard.git"
       },

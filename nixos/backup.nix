@@ -104,6 +104,20 @@ let
       failed=1
     fi
 
+    # The homelab dashboard's SQLite (layouts and settings). It's skipped
+    # until the app has written it the first time.
+    dash=/var/lib/homelab-dashboard/dashboard.sqlite
+    if [ ! -e "$dash" ]; then
+      echo "skipping homelab-dashboard (no database yet)"
+    elif ${pkgs.sqlite}/bin/sqlite3 "$dash" ".backup '${dumpDir}/homelab-dashboard.sqlite.tmp'"; then
+      mv ${dumpDir}/homelab-dashboard.sqlite.tmp ${dumpDir}/homelab-dashboard.sqlite
+      echo "dumped homelab-dashboard"
+    else
+      rm -f ${dumpDir}/homelab-dashboard.sqlite.tmp
+      echo "FAILED to dump homelab-dashboard" >&2
+      failed=1
+    fi
+
     exit $failed
   '';
 
