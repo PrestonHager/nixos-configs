@@ -4,7 +4,8 @@ The homelab dashboard lives at https://dash.prestonhager.com.
 It's LAN, tailnet and WireGuard only, behind the shared `lanOnly` guard.
 
 The code and design live in the private repo `PrestonHager/homelab-dashboard`.
-Right now it's a login and a widget grid you can drag and resize; the real widgets come in later tickets.
+It has a widget grid you can add to, drag and resize.
+The Service health widget shows every blackbox probe, its uptime and a history strip, and links each one to Grafana.
 
 ## How it's deployed
 
@@ -16,6 +17,11 @@ Right now it's a login and a widget grid you can drag and resize; the real widge
 - Blackbox probes `https://dash.prestonhager.com/healthz` as an essential target.
 
 The container runs read-only, as `nobody`, with all capabilities dropped and 512 MB of memory.
+
+## Metrics
+
+The app reads Prometheus at `http://10.88.0.1:9090`, the same podman0 address Grafana uses.
+The browser never talks to Prometheus, it only calls the app's `/api/services`.
 
 ## Data
 
