@@ -73,6 +73,7 @@ let
         "serverdocs"
         "dash"
         "homelab"
+        "homebridge"
         "update"
         "coolify"
       ];

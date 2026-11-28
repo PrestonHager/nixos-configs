@@ -29,6 +29,8 @@ in {
     ../../nixos/services/github-runner.nix
     # hardware configuration for the MSI Summit E16 Flip
     ../../hardware/dell-poweredge-730xd/hardware-configuration.nix
+    # HomeKit bridge, LAN-only (docs/homebridge-ace.md)
+    ../../nixos/homebridge
     # yubico keys
     ../../nixos/yubikey.nix
     # include any users
@@ -191,6 +193,14 @@ in {
         extraLabels = [ "ace-al2023-x64-4" "ace-ubuntu-x64-4" ];
       };
     };
+  };
+
+  # HomeKit bridge for the Tuya pet feeder (docs/homebridge-ace.md). Flip
+  # tuya.secretConfigured after adding secrets/homebridge.yaml to nix-secrets.
+  homelab.homebridge = {
+    enable = true;
+    tuya.enable = true;
+    tuya.secretConfigured = false;
   };
 
   services.tailscale = {

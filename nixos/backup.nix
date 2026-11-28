@@ -149,6 +149,7 @@ in
       "/zitadel/login-client"    # Zitadel login-client key
       "/pterodactyl/secrets"
       "/stor/technitium"         # DNS server config and zones
+      "/var/lib/homebridge"      # HomeKit pairings + config.json (re-pairing otherwise)
     ];
     exclude = [
       "/vw-data/icon_cache"
@@ -157,6 +158,7 @@ in
       "/jf/config/cache"
       "/jf/config/log"
       "/stor/technitium/logs"
+      "/var/lib/homebridge/node_modules"  # Nix-built plugin links
     ];
 
     timerConfig = {

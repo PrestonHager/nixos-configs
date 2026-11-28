@@ -4,7 +4,9 @@ let
   technitiumVersion = "15.6.2";
   dataRoot = "/stor/technitium";
   technitiumDnsIp = "192.168.5.5";
-  technitiumDnsPort = 5353;
+  # Not 5353: that is mDNS, and podman holding 127.0.0.1:5353 blocks every
+  # mDNS responder on the host (Homebridge/HomeKit discovery).
+  technitiumDnsPort = 5335;
   dohBackendPort = 8053;
   dotPort = 853;
   adminPasswordFile = "${dataRoot}/secrets/admin-password";
