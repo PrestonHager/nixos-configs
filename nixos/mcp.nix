@@ -118,7 +118,8 @@ in
   };
 
   # Grafana: the official server, as the "mcp" service account (Viewer).
-  # Caddy sends Host as the loopback address, which is what it accepts.
+  # Caddy sends Host as the loopback address, which is what it accepts
+  # (github-mcp-server checks it the same way).
   systemd.services.mcp-grafana = {
     description = "Grafana MCP server";
     wantedBy = [ "multi-user.target" ];
@@ -171,7 +172,10 @@ in
     # That's safe here, unlike other vhosts, because every route needs a token.
     @mcp_clients remote_ip ${caddyLib.lanRangesStr} 10.88.0.0/16
     handle @mcp_clients {
-      ${route "github" ''header_up Authorization "Bearer {env.GITHUB_MCP_PAT}"''}
+      ${route "github" ''
+        header_up Authorization "Bearer {env.GITHUB_MCP_PAT}"
+        header_up Host 127.0.0.1:${toString ports.github}
+      ''}
       ${route "grafana" ''header_up Host 127.0.0.1:${toString ports.grafana}''}
       ${route "nixos" ""}
       respond "unknown MCP server" 404
