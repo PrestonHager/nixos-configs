@@ -188,6 +188,8 @@ in
   };
 
   # The dashboard reaches the servers through Caddy too, with the same tokens.
+  # It also gets the GitHub PAT itself, for the inbox widget, since marking
+  # notifications read is a write and the GitHub MCP server is read-only.
   sops.templates."dashboard-mcp.env" = {
     content = "MCP_SERVERS=" + builtins.toJSON {
       nixos = { url = "https://mcp.prestonhager.com/nixos/mcp"; token = ph."mcp-token-nixos"; };
@@ -195,6 +197,7 @@ in
       github = { url = "https://mcp.prestonhager.com/github/mcp"; token = ph."mcp-token-github"; };
       caldav = { url = "https://mcp.prestonhager.com/caldav/mcp"; token = ph."mcp-token-caldav"; };
     } + "
+GITHUB_TOKEN=${ph."github-mcp-pat"}
 ";
     restartUnits = [ "podman-dashboard.service" ];
   };

@@ -75,6 +75,7 @@ claude mcp add --transport http homelab-nixos https://mcp.prestonhager.com/nixos
 - `mcp-token-github`, `mcp-token-grafana`, `mcp-token-nixos`, `mcp-token-caldav`: the bearer tokens clients send.
   Make a new one with `openssl rand -base64 36 | tr '+/' '-_' | tr -d '='`, then rebuild. Clients using the old one stop working.
 - `github-mcp-pat`: a classic GitHub PAT with the `repo` and `notifications` scopes.
+  The dashboard gets it too, as `GITHUB_TOKEN`, for the inbox widget.
 - `grafana-mcp-token`: the token of the `mcp` service account in Grafana (Viewer).
 - `icloud-caldav-username` and `icloud-caldav-password`: the Apple ID email and an app-specific password from account.apple.com.
 
