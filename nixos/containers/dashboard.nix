@@ -44,7 +44,11 @@ in
     image = "homelab-dashboard:latest";
     ports = [ "127.0.0.1:${toString port}:3000" ];
     volumes = [ "${dataDir}:/data" ];
-    environmentFiles = [ config.sops.secrets."dashboard-env".path ];
+    environmentFiles = [
+      config.sops.secrets."dashboard-env".path
+      # MCP_SERVERS for level 1 answers (nixos/mcp.nix).
+      config.sops.templates."dashboard-mcp.env".path
+    ];
     environment = {
       PUBLIC_URL = "https://dash.prestonhager.com";
       OIDC_ISSUER = "https://keycloak.prestonhager.com/realms/homelab";
@@ -58,6 +62,8 @@ in
       # Reach Keycloak through Caddy on the podman0 gateway, like grafana-pod.
       # Caddy lets the podman bridge use only the OIDC back-channel paths.
       "--add-host=keycloak.prestonhager.com:10.88.0.1"
+      # The MCP servers, through Caddy, which lets the podman bridge in with a token.
+      "--add-host=mcp.prestonhager.com:10.88.0.1"
       "--dns=192.168.5.5"
       # Each level 1 answer runs a Claude Code process, which needs room.
       "--memory=1g"

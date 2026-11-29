@@ -127,7 +127,7 @@ in
     environment.GRAFANA_URL = "https://grafana.prestonhager.com";
     serviceConfig = sandbox // {
       EnvironmentFile = config.sops.templates."mcp-grafana.env".path;
-      ExecStart = "${pkgs.mcp-grafana}/bin/mcp-grafana -t streamable-http -address 127.0.0.1:${toString ports.grafana}";
+      ExecStart = "${pkgs.mcp-grafana}/bin/mcp-grafana -t streamable-http -address 127.0.0.1:${toString ports.grafana} -disable-write";
     };
   };
 
@@ -152,6 +152,17 @@ in
       CacheDirectory = "mcp-nixos";
       ExecStart = "${pkgs.mcp-nixos}/bin/mcp-nixos";
     };
+  };
+
+  # The dashboard reaches the servers through Caddy too, with the same tokens.
+  sops.templates."dashboard-mcp.env" = {
+    content = "MCP_SERVERS=" + builtins.toJSON {
+      nixos = { url = "https://mcp.prestonhager.com/nixos/mcp"; token = ph."mcp-token-nixos"; };
+      grafana = { url = "https://mcp.prestonhager.com/grafana/mcp"; token = ph."mcp-token-grafana"; };
+      github = { url = "https://mcp.prestonhager.com/github/mcp"; token = ph."mcp-token-github"; };
+    } + "
+";
+    restartUnits = [ "podman-dashboard.service" ];
   };
 
   services.caddy.virtualHosts."mcp.prestonhager.com".extraConfig = ''

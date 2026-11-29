@@ -29,6 +29,7 @@
 - [Zitadel](ace/zitadel.md)
 - [Keycloak](ace/keycloak.md)
 - [Homelab Dashboard](ace/dashboard.md)
+- [MCP Servers](ace/mcp.md)
 
 # PowerEdge hosts
 
