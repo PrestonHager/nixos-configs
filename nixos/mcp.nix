@@ -8,7 +8,8 @@
 # per-server bearer token (sops, secrets/hosts/ace/mcp.yaml) on every request.
 #
 # Write tools stay off until the dashboard's action confirm flow exists:
-# github-mcp-server runs with --read-only and Grafana's account is a Viewer.
+# github-mcp-server runs with --read-only, mcp-grafana with -disable-write,
+# and the CalDAV server without CALDAV_ALLOW_WRITE.
 { config, pkgs, lib, inputs, ... }:
 
 let
@@ -22,6 +23,7 @@ let
     github = 8111;
     grafana = 8112;
     nixos = 8113;
+    caldav = 8114;
   };
 
   # The same sandbox for every server: its own throwaway user, a read-only
@@ -78,6 +80,8 @@ in
     "mcp-token-caldav" = secret "mcp-token-caldav";
     "github-mcp-pat" = secret "github-mcp-pat";
     "grafana-mcp-token" = secret "grafana-mcp-token";
+    "icloud-caldav-username" = secret "icloud-caldav-username";
+    "icloud-caldav-password" = secret "icloud-caldav-password";
   };
 
   # Caddy checks the tokens and holds the GitHub PAT, read from its environment.
@@ -132,6 +136,34 @@ in
     };
   };
 
+  sops.templates."mcp-caldav.env" = {
+    content = ''
+      CALDAV_USERNAME=${ph."icloud-caldav-username"}
+      CALDAV_PASSWORD=${ph."icloud-caldav-password"}
+    '';
+    restartUnits = [ "mcp-caldav.service" ];
+  };
+
+  # CalDAV: iCloud calendars. The server lives in the homelab-dashboard repo
+  # (src/server/caldav), so it comes from that flake input.
+  systemd.services.mcp-caldav = {
+    description = "CalDAV (iCloud) MCP server";
+    wantedBy = [ "multi-user.target" ];
+    after = [ "network-online.target" ];
+    wants = [ "network-online.target" ];
+    environment = {
+      CALDAV_URL = "https://caldav.icloud.com";
+      CALDAV_TIMEZONE = config.time.timeZone;
+      CALDAV_MCP_HOST = "127.0.0.1";
+      CALDAV_MCP_PORT = toString ports.caldav;
+      SSL_CERT_FILE = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
+    };
+    serviceConfig = sandbox // {
+      EnvironmentFile = config.sops.templates."mcp-caldav.env".path;
+      ExecStart = "${pkgs.nodejs_24}/bin/node ${inputs.homelab-dashboard.packages.${pkgs.stdenv.hostPlatform.system}.default}/lib/node_modules/homelab-dashboard/dist/server/caldav/main.js";
+    };
+  };
+
   # NixOS: packages, options and docs from search.nixos.org and friends.
   systemd.services.mcp-nixos = {
     description = "NixOS MCP server";
@@ -161,6 +193,7 @@ in
       nixos = { url = "https://mcp.prestonhager.com/nixos/mcp"; token = ph."mcp-token-nixos"; };
       grafana = { url = "https://mcp.prestonhager.com/grafana/mcp"; token = ph."mcp-token-grafana"; };
       github = { url = "https://mcp.prestonhager.com/github/mcp"; token = ph."mcp-token-github"; };
+      caldav = { url = "https://mcp.prestonhager.com/caldav/mcp"; token = ph."mcp-token-caldav"; };
     } + "
 ";
     restartUnits = [ "podman-dashboard.service" ];
@@ -178,6 +211,7 @@ in
       ''}
       ${route "grafana" ''header_up Host 127.0.0.1:${toString ports.grafana}''}
       ${route "nixos" ""}
+      ${route "caldav" ""}
       respond "unknown MCP server" 404
     }
     handle {
