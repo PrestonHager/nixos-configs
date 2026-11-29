@@ -9,8 +9,7 @@ The homelab dashboard uses them too.
 | `github` | Repos, issues, PRs, notifications, Actions | Read-only. Needs `github-mcp-pat` in sops. |
 | `grafana` | Prometheus, Loki, dashboards, alerts | Write tools are off, and its service account is a Viewer. Needs `grafana-mcp-token` in sops. |
 | `nixos` | nixpkgs packages, NixOS and Home Manager options, docs | No credentials. |
-
-CalDAV (iCloud) comes later, once there's an app-specific password for it.
+| `caldav` | iCloud calendars: list calendars, list and search events | Read-only. Needs `icloud-caldav-username` and `icloud-caldav-password` in sops. |
 
 ## Using them from Claude Code
 
@@ -34,6 +33,11 @@ Then add the servers you want to a project's `.mcp.json`, or to `~/.claude.json`
       "type": "http",
       "url": "https://mcp.prestonhager.com/github/mcp",
       "headers": { "Authorization": "Bearer ${HOMELAB_MCP_GITHUB}" }
+    },
+    "homelab-caldav": {
+      "type": "http",
+      "url": "https://mcp.prestonhager.com/caldav/mcp",
+      "headers": { "Authorization": "Bearer ${HOMELAB_MCP_CALDAV}" }
     }
   }
 }
@@ -53,14 +57,15 @@ claude mcp add --transport http homelab-nixos https://mcp.prestonhager.com/nixos
 
 `nixos/mcp.nix`.
 
-- Each server is a nixpkgs package (`github-mcp-server`, `mcp-grafana`, `mcp-nixos`) run as a systemd service on loopback: `mcp-github` on 8111, `mcp-grafana` on 8112, `mcp-nixos` on 8113.
+- GitHub, Grafana and nixos are nixpkgs packages (`github-mcp-server`, `mcp-grafana`, `mcp-nixos`). The CalDAV server comes from the homelab-dashboard repo (`src/server/caldav`).
+  Each runs as a systemd service on loopback: `mcp-github` on 8111, `mcp-grafana` on 8112, `mcp-nixos` on 8113, `mcp-caldav` on 8114.
   They run sandboxed, with a dynamic user, a read-only system, no capabilities and a 384 MB memory cap.
 - Caddy is the only way in.
   It allows the LAN ranges plus the podman bridge (`10.88.0.0/16`, so the dashboard container can get in), and checks the bearer token with an `expression` matcher against its environment.
   Wrong or missing tokens get a 401, unknown names a 404, and anything off the LAN a 403.
 - github-mcp-server's HTTP mode takes the GitHub token from each request, so Caddy swaps the client's bearer token for the PAT on the way through.
   Clients never see the PAT.
-- Write tools are off for now: github-mcp-server runs with `--read-only` and mcp-grafana with `-disable-write`.
+- Write tools are off for now: github-mcp-server runs with `--read-only`, mcp-grafana with `-disable-write`, and the CalDAV server without `CALDAV_ALLOW_WRITE`.
   They come back once the dashboard's action confirm flow exists.
 
 ## Secrets
@@ -71,6 +76,7 @@ claude mcp add --transport http homelab-nixos https://mcp.prestonhager.com/nixos
   Make a new one with `openssl rand -base64 36 | tr '+/' '-_' | tr -d '='`, then rebuild. Clients using the old one stop working.
 - `github-mcp-pat`: a classic GitHub PAT with the `repo` and `notifications` scopes.
 - `grafana-mcp-token`: the token of the `mcp` service account in Grafana (Viewer).
+- `icloud-caldav-username` and `icloud-caldav-password`: the Apple ID email and an app-specific password from account.apple.com.
 
 ## Checking one
 
@@ -82,4 +88,4 @@ curl -s -X POST https://mcp.prestonhager.com/nixos/mcp \
   -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"curl","version":"1"}}}'
 ```
 
-`journalctl -u mcp-nixos` (or `mcp-github`, `mcp-grafana`) has the server logs.
+`journalctl -u mcp-nixos` (or `mcp-github`, `mcp-grafana`, `mcp-caldav`) has the server logs.
