@@ -65,7 +65,9 @@ claude mcp add --transport http homelab-nixos https://mcp.prestonhager.com/nixos
   Wrong or missing tokens get a 401, unknown names a 404, and anything off the LAN a 403.
 - github-mcp-server's HTTP mode takes the GitHub token from each request, so Caddy swaps the client's bearer token for the PAT on the way through.
   Clients never see the PAT.
-- Write tools are off for now: github-mcp-server runs with `--read-only`, mcp-grafana with `-disable-write`, and the CalDAV server without `CALDAV_ALLOW_WRITE`.
+- Write tools are mostly off: github-mcp-server runs with `--read-only` and mcp-grafana with `-disable-write`.
+  The CalDAV server has `create_event` on (`CALDAV_ALLOW_WRITE`), because the dashboard adds events through it behind a confirm.
+  Any client with the caldav token can add events too.
   They come back once the dashboard's action confirm flow exists.
 
 ## Secrets

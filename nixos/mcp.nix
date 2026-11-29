@@ -7,9 +7,10 @@
 # Grafana on loopback like Caddy does. Caddy is the only way in. It checks a
 # per-server bearer token (sops, secrets/hosts/ace/mcp.yaml) on every request.
 #
-# Write tools stay off until the dashboard's action confirm flow exists:
-# github-mcp-server runs with --read-only, mcp-grafana with -disable-write,
-# and the CalDAV server without CALDAV_ALLOW_WRITE.
+# Write tools are mostly off: github-mcp-server runs with --read-only and
+# mcp-grafana with -disable-write. The CalDAV server has create_event on,
+# since the dashboard adds events through it behind a one-click confirm.
+# Claude's level 1 answers still can't use it, they only get read tools.
 { config, pkgs, lib, inputs, ... }:
 
 let
@@ -156,6 +157,7 @@ in
       CALDAV_TIMEZONE = config.time.timeZone;
       CALDAV_MCP_HOST = "127.0.0.1";
       CALDAV_MCP_PORT = toString ports.caldav;
+      CALDAV_ALLOW_WRITE = "true";
       SSL_CERT_FILE = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
     };
     serviceConfig = sandbox // {
