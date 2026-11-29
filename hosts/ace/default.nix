@@ -10,6 +10,8 @@ in {
     # unblocks nixpkgs python3.12-inline-snapshot test failure (ceph/samba/HM chain)
     ../../modules/overlays-inline-snapshot.nix
     ../../nixos/local-service-hosts.nix
+    # Shared MCP servers at mcp.prestonhager.com
+    ../../nixos/mcp.nix
     # root's own GitHub + signing key (no agent forwarding needed)
     ../../nixos/ace-git-identity.nix
     # Nightly DB dumps + restic snapshots to /stor

@@ -72,6 +72,7 @@ let
         "vpn"
         "serverdocs"
         "dash"
+        "mcp"
         "homelab"
         "homebridge"
         "update"
