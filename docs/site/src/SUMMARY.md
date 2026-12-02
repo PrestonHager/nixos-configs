@@ -71,3 +71,4 @@
 - [Monitoring (Grafana + Prometheus)](shared/monitoring.md)
 - [External Probes](shared/monitoring-external-probes.md)
 - [Build & serve locally](shared/local-development.md)
+- [vis editor (for Neovim users)](shared/vis.md)

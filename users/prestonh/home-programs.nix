@@ -5,6 +5,7 @@
   imports = [
     ./programs/tmux.nix
     ./programs/neovim.nix
+    ./programs/vis.nix
     ./programs/ssh.nix
     ./programs/bitwarden.nix
     ./programs/git-signing.nix
