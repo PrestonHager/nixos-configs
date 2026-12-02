@@ -1,26 +1,5 @@
 {
   "nodes": {
-    "ace-k80-stack": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ],
-        "nixpkgs-cuda114": "nixpkgs-cuda114"
-      },
-      "locked": {
-        "lastModified": 1782612437,
-        "narHash": "sha256-TulPZnNuDP0mS2dya+8nlEgF3V6agoBMxU8H/fo7YqQ=",
-        "owner": "PrestonHager",
-        "repo": "ace-k80-stack",
-        "rev": "a0e101f3fa0297985b3f115ef99a500ed606e80e",
-        "type": "github"
-      },
-      "original": {
-        "owner": "PrestonHager",
-        "repo": "ace-k80-stack",
-        "type": "github"
-      }
-    },
     "blueprint-framework": {
       "flake": false,
       "locked": {
@@ -75,6 +54,22 @@
       "original": {
         "owner": "nix-community",
         "repo": "disko",
+        "type": "github"
+      }
+    },
+    "flake-compat": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1767039857,
+        "narHash": "sha256-vNpUSpF5Nuw8xvDLj2KCwwksIbjua2LZCqhV1LNRDns=",
+        "owner": "edolstra",
+        "repo": "flake-compat",
+        "rev": "5edf11c44bc78a0d334f6334cdaf7d60d732daab",
+        "type": "github"
+      },
+      "original": {
+        "owner": "edolstra",
+        "repo": "flake-compat",
         "type": "github"
       }
     },
@@ -175,6 +170,27 @@
         "url": "ssh://git@github.com/PrestonHager/nixos-secrets.git"
       }
     },
+    "nixos-wsl": {
+      "inputs": {
+        "flake-compat": "flake-compat",
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1792982269,
+        "narHash": "sha256-5R5CFIKj06qTQevhg/rCFUSAMxfNgdn0oIBL57R7u0Y=",
+        "owner": "nix-community",
+        "repo": "NixOS-WSL",
+        "rev": "e45b24b7df093299072b13bf3144ed0ee340e769",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-community",
+        "repo": "NixOS-WSL",
+        "type": "github"
+      }
+    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1795546490,
@@ -187,22 +203,6 @@
       "original": {
         "owner": "nixos",
         "ref": "nixos-unstable",
-        "repo": "nixpkgs",
-        "type": "github"
-      }
-    },
-    "nixpkgs-cuda114": {
-      "locked": {
-        "lastModified": 1751274312,
-        "narHash": "sha256-/bVBlRpECLVzjV19t5KMdMFWSwKLtb5RyXdjz3LJT+g=",
-        "owner": "NixOS",
-        "repo": "nixpkgs",
-        "rev": "50ab793786d9de88ee30ec4e4c24fb4236fc2674",
-        "type": "github"
-      },
-      "original": {
-        "owner": "NixOS",
-        "ref": "nixos-24.11",
         "repo": "nixpkgs",
         "type": "github"
       }
@@ -294,12 +294,12 @@
     },
     "root": {
       "inputs": {
-        "ace-k80-stack": "ace-k80-stack",
         "blueprint-framework": "blueprint-framework",
         "disko": "disko",
         "home-manager": "home-manager",
         "homelab-dashboard": "homelab-dashboard",
         "nix-secrets": "nix-secrets",
+        "nixos-wsl": "nixos-wsl",
         "nixpkgs": "nixpkgs",
         "pterodactyl-dns-records": "pterodactyl-dns-records",
         "pterodactyl-minecraft-tools": "pterodactyl-minecraft-tools",

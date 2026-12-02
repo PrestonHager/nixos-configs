@@ -58,14 +58,13 @@
       flake = false;
     };
 
-    disko = {
-      url = "github:nix-community/disko";
+    nixos-wsl = {
+      url = "github:nix-community/NixOS-WSL";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Tesla K80 stack (470 driver, CUDA 11.4, Ollama/OpenClaw) — enable in hosts/ace after GPU install
-    ace-k80-stack = {
-      url = "github:PrestonHager/ace-k80-stack";
+    disko = {
+      url = "github:nix-community/disko";
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };
@@ -120,6 +119,12 @@
         specialArgs = {inherit inputs;};
         modules = defaultModules ++ [
           ./hosts/ph-nixos
+        ];
+      };
+      ph-nixos-wsl = nixpkgs.lib.nixosSystem {
+        specialArgs = {inherit inputs;};
+        modules = defaultModules ++ [
+          ./hosts/ph-nixos-wsl
         ];
       };
       ace = nixpkgs.lib.nixosSystem {

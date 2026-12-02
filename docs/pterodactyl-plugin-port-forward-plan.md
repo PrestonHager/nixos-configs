@@ -1,6 +1,6 @@
 # Port Forwarding / NAT (Router) — design plan
 
-> **Legacy (Pterodactyl + Blueprint era).** Both panels have run [Hydrodactyl](./pterodactyl.md) since 2026-10-26, and Hydrodactyl cannot run Blueprint extensions. Port forwarding now ships as a Hydrodactyl addon ([implementation](./pterodactyl-plugin-port-forward.md)); this is the original design for the Blueprint extension. Kept for reference.
+> **Legacy (Pterodactyl + Blueprint era).** Both panels have run [Hydrodactyl](./pterodactyl.md) since 2026-10-26, and Hydrodactyl cannot run Blueprint extensions. Port forwarding now ships as a Hydrodactyl addon ([implementation](./pterodactyl-plugin-port-forward.md)); this is the original design for the Blueprint extension. The Pterodactyl-flavor Nix modules it mentions (Blueprint install, stock reset, Social Login SSO) have been removed; see git history. Kept for reference.
 
 
 **Status:** Planning only (not implemented)  
@@ -253,7 +253,7 @@ flowchart LR
   I --> J["Update portforward_data"]
 ```
 
-**`write memory` policy:** Phase 1 — **do not** auto-save to NVRAM; running-config only (survives until reboot). Phase 2 — optional save with explicit admin confirmation. Document rollback: `no ip nat inside source static …`.
+**`write memory` policy:** Phase 1 shipped running-config only, and rules were lost on a router reload. Since v1.0.4 the extension runs `write memory` after every successful change (see [implementation](./pterodactyl-plugin-port-forward.md#ios-command-format)). Document rollback: `no ip nat inside source static …`.
 
 ### 7.3 Internal admin API routes (planned)
 
