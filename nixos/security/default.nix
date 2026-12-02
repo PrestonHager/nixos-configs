@@ -42,7 +42,7 @@ in {
 
     gitDrift = {
       remote = lib.mkOption { type = lib.types.str; default = "origin"; };
-      branch = lib.mkOption { type = lib.types.str; default = "dell-poweredge-r730xd"; };
+      branch = lib.mkOption { type = lib.types.str; default = "main"; };
     };
 
     nodeExporter = {

@@ -24,7 +24,7 @@ let
     "pterodactyl-db"
     "pterodactyl-test-db"
   ];
-  postgresContainers = [ "coolify-db" "matrix-db" "zitadel-db" "keycloak-db" ];
+  postgresContainers = [ "coolify-db" "matrix-db" "keycloak-db" ];
 
   dumpScript = pkgs.writeShellScript "homelab-db-dumps" ''
     set -uo pipefail
@@ -104,6 +104,20 @@ let
       failed=1
     fi
 
+    # The homelab dashboard's SQLite (layouts and settings). It's skipped
+    # until the app has written it the first time.
+    dash=/var/lib/homelab-dashboard/dashboard.sqlite
+    if [ ! -e "$dash" ]; then
+      echo "skipping homelab-dashboard (no database yet)"
+    elif ${pkgs.sqlite}/bin/sqlite3 "$dash" ".backup '${dumpDir}/homelab-dashboard.sqlite.tmp'"; then
+      mv ${dumpDir}/homelab-dashboard.sqlite.tmp ${dumpDir}/homelab-dashboard.sqlite
+      echo "dumped homelab-dashboard"
+    else
+      rm -f ${dumpDir}/homelab-dashboard.sqlite.tmp
+      echo "FAILED to dump homelab-dashboard" >&2
+      failed=1
+    fi
+
     exit $failed
   '';
 
@@ -146,9 +160,9 @@ in
       "/mw/html/LocalSettings.php"
       "/jf/config"               # Jellyfin config and metadata DB
       "/stor/coolify/app"        # Coolify SSH keys and app storage
-      "/zitadel/login-client"    # Zitadel login-client key
       "/pterodactyl/secrets"
       "/stor/technitium"         # DNS server config and zones
+      "/var/lib/homebridge"      # HomeKit pairings + config.json (re-pairing otherwise)
     ];
     exclude = [
       "/vw-data/icon_cache"
@@ -157,6 +171,7 @@ in
       "/jf/config/cache"
       "/jf/config/log"
       "/stor/technitium/logs"
+      "/var/lib/homebridge/node_modules"  # Nix-built plugin links
     ];
 
     timerConfig = {

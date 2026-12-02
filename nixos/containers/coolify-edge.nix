@@ -100,7 +100,7 @@ let
     COOLIFY_EDGE_DENY_LABELS = lib.concatStringsSep " " [
       "login" "sso" "auth" "oauth" "oidc" "id" "account" "accounts"
       "vault" "admin" "mail" "smtp" "imap" "mx" "autodiscover" "autoconfig"
-      "www" "zitadel" "panel" "cloud" "grafana" "prometheus" "metrics"
+      "www" "keycloak" "panel" "cloud" "grafana" "prometheus" "metrics"
       "coolify" "dns" "ns" "ns1" "ns2" "wg" "vpn" "update" "matrix" "git"
       "ace" "mars" "crux" "elara" "lc1" "internal" "ip1" "acme"
     ];

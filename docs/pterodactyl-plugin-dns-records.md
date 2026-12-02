@@ -4,7 +4,7 @@
 
 
 **Status:** Implemented (v1.4.0)  
-**Branch:** `dell-poweredge-r730xd`  
+**Branch:** `main`  
 **Panel:** https://panel.prestonhager.com  
 **Plan:** [pterodactyl-plugin-dns-records-plan.md](./pterodactyl-plugin-dns-records-plan.md)
 

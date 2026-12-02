@@ -56,7 +56,6 @@ let
         "vault"
         "wg"
         "metrics.wg"
-        "zitadel"
         "keycloak"
         "matrix"
         "factorio"
@@ -64,7 +63,10 @@ let
         "mc"
         "vpn"
         "serverdocs"
+        "dash"
+        "mcp"
         "homelab"
+        "homebridge"
         "update"
         "coolify"
       ];

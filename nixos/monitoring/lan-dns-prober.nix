@@ -8,7 +8,6 @@ let
     "dns.prestonhager.com"
     "cloud.prestonhager.com"
     "matrix.prestonhager.com"
-    "zitadel.prestonhager.com"
     "keycloak.prestonhager.com"
     "ace.internal.prestonhager.com"
   ];

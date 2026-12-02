@@ -47,7 +47,7 @@ DNS split-horizon health on ace: `ace_dns_probe_success` from `lan-dns-prober` (
 
 - `https://grafana.prestonhager.com/`
 - `https://cloud.prestonhager.com/`
-- `https://zitadel.prestonhager.com/`
+- `https://keycloak.prestonhager.com/realms/homelab/.well-known/openid-configuration`
 - `https://dns.prestonhager.com/`
 - `https://matrix.prestonhager.com/_matrix/client/versions`
 - `http://192.168.5.5/` (loopback health, `http_local` module)

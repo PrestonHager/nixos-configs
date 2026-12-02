@@ -1,6 +1,5 @@
-# Keycloak on ace: identity provider for server logins (nixos/auth/sso-login.nix,
-# docs/keycloak-ace.md). Runs beside Zitadel, which still serves the web apps
-# until each one moves over.
+# Keycloak on ace: identity provider for server logins (nixos/auth/sso-login.nix)
+# and every web app (docs/keycloak-ace.md).
 #
 # Caddy (nixos/caddy/keycloak.nix) proxies https://keycloak.prestonhager.com to
 # 127.0.0.1:9280, LAN/tailnet/VPN only. Management (health, metrics) is on
@@ -133,7 +132,86 @@ let
   realmFile = pkgs.writeText "${kc.realm}-realm.json" (builtins.toJSON realm);
 in
 {
+  imports = [ ./keycloak-realm.nix ];
+
+  # Realm settings kept in step with Nix by keycloak-realm-sync. Services add
+  # their own clients and groups in their own files.
+  homelab.keycloak = {
+    sync = {
+      enable = true;
+      # KEYCLOAK_CONFIG_CLIENT_SECRET: REPLACE_ME until the homelab-config
+      # client exists (docs/keycloak-ace.md); the sync skips until then.
+      credential = {
+        file = config.sops.secrets."keycloak-config-env".path;
+        key = "KEYCLOAK_CONFIG_CLIENT_SECRET";
+      };
+    };
+
+    # Same iCloud SMTP relay and sender as Grafana and Nextcloud.
+    smtp = {
+      enable = true;
+      host = "smtp.mail.me.com";
+      port = 587;
+      user = "prestonhager@icloud.com";
+      password = {
+        file = config.sops.secrets."nextcloud-environment".path;
+        key = "SMTP_PASSWORD";
+      };
+      from = "admin@prestonhager.com";
+      fromName = "Homelab";
+    };
+
+    # Homelab roles as groups. Each service maps them in its own module.
+    groups = [
+      "admin"
+      "grafana_admin"
+      "jellyfin_admin"
+      "jellyfin_user"
+      "matrix_admin"
+      "nextcloud_admin"
+      "pterodactyl_admin"
+      "pterodactyl_test_admin"
+      "technitium_admin"
+      "wg-admin"
+      "coolify_admin"
+      "coolify_member"
+    ];
+
+    # GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET: REPLACE_ME until the Google
+    # OAuth client exists (docs/keycloak-ace.md); no Google button until then.
+    google = {
+      enable = true;
+      clientId = { file = config.sops.secrets."keycloak-google-env".path; key = "GOOGLE_CLIENT_ID"; };
+      clientSecret = { file = config.sops.secrets."keycloak-google-env".path; key = "GOOGLE_CLIENT_SECRET"; };
+    };
+
+    testUser = {
+      enable = true;
+      password = {
+        file = config.sops.secrets."keycloak-test-env".path;
+        key = "SSO_REGRESSION_PASSWORD";
+      };
+    };
+  };
+
   sops.secrets = {
+    # KEYCLOAK_CONFIG_CLIENT_SECRET (homelab-config service account)
+    "keycloak-config-env" = {
+      sopsFile = "${sops-path}/secrets/containers/keycloak.yaml";
+      key = "keycloak-config-env";
+      restartUnits = [ "keycloak-realm-sync.service" ];
+    };
+    # GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET ("Sign in with Google")
+    "keycloak-google-env" = {
+      sopsFile = "${sops-path}/secrets/containers/keycloak.yaml";
+      key = "keycloak-google-env";
+      restartUnits = [ "keycloak-realm-sync.service" ];
+    };
+    # SSO_REGRESSION_PASSWORD (tests/sso)
+    "keycloak-test-env" = {
+      sopsFile = "${sops-path}/secrets/containers/keycloak.yaml";
+      key = "keycloak-test-env";
+    };
     # KC_DB_PASSWORD, KC_BOOTSTRAP_ADMIN_PASSWORD, PRESTONH_INITIAL_PASSWORD
     "keycloak-env" = {
       sopsFile = "${sops-path}/secrets/containers/keycloak.yaml";
@@ -152,7 +230,7 @@ in
   };
 
   # postgres:*-alpine runs as uid/gid 70 (users.users.postgres comes from
-  # zitadel.nix; numeric ids here so this file does not depend on it).
+  # matrix.nix; numeric ids here so this file does not depend on it).
   systemd.tmpfiles.rules = [
     "d /keycloak 0755 root root -"
     "d /keycloak/postgres 0700 70 70 -"
@@ -189,8 +267,8 @@ in
 
   virtualisation.oci-containers.containers.keycloak-db = {
     autoStart = true;
-    # Same postgres 17.11-alpine digest as zitadel-db.
-    image = "docker.io/library/postgres@sha256:266d3c257594e195b309ae9d1805e54c788f1d7b375f56bf6c367aac6c917e7b";
+    # postgres 17.12-alpine.
+    image = "docker.io/library/postgres@sha256:34261f594522cf41dfcb76aefd42b9d201098b0e6b23c9c68733f169e4218b6f";
     extraOptions = [ "--pod=keycloak-pod" ];
     environmentFiles = [ config.sops.secrets."keycloak-db-env".path ];
     volumes = [ "/keycloak/postgres:/var/lib/postgresql/data" ];

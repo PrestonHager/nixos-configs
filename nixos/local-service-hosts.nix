@@ -26,11 +26,13 @@
     "wg.prestonhager.com"
     "metrics.wg.prestonhager.com"
     "dns.prestonhager.com"
-    "zitadel.prestonhager.com"
     "keycloak.prestonhager.com"
 
     # Matrix / wiki / docs / other Caddy vhosts on ace
     "serverdocs.prestonhager.com"
+    "dash.prestonhager.com"
+    "mcp.prestonhager.com"
+    "homebridge.prestonhager.com"
     "homelab.prestonhager.com"
     "matrix.prestonhager.com"
     # Coolify dashboard (nixos/caddy/coolify.nix)

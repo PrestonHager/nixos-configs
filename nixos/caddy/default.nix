@@ -23,10 +23,10 @@
     ./pterodactyl.nix
     ./vaultwarden.nix
     ./wg-portal.nix
-    ./zitadel.nix
     ./keycloak.nix
     ./serverdocs.nix
     ./homepage.nix
+    ./dashboard.nix
   ];
 
   # Enable the HTTP/HTTPS ports on the firewall

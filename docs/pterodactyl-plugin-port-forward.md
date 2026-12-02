@@ -4,7 +4,7 @@
 
 
 **Status:** Implemented (v1.0.0, live NAT when router key deployed)  
-**Branch:** `dell-poweredge-r730xd`  
+**Branch:** `main`  
 **Panel:** https://panel.prestonhager.com  
 **Plan:** [pterodactyl-plugin-port-forward-plan.md](./pterodactyl-plugin-port-forward-plan.md)
 
@@ -42,7 +42,7 @@ Blueprint does **not** add a top-level “Blueprint” sidebar item for custom e
 | **Admin → Extensions → Port Forward** | NAT automation settings |
 | **Admin → Servers → View server** | **DNS** and **Network / NAT** tabs (when extensions enabled) |
 
-Requires **root admin** (`root_admin=1`). SSO users need Zitadel role `pterodactyl_admin`.
+Requires **root admin** (`root_admin=1`). SSO users need Keycloak group `pterodactyl_admin`.
 
 See **[Usage guide](./pterodactyl-extensions-user-guide.md)** for step-by-step instructions (prerequisites, dry-run vs live NAT, server workflow, troubleshooting).
 
@@ -66,8 +66,8 @@ Override via **Node IP map** JSON in extension settings (`{"1": "192.168.5.6", .
 
 ```bash
 cd /etc/nixos
-git fetch origin dell-poweredge-r730xd
-git reset --hard origin/dell-poweredge-r730xd
+git fetch origin main
+git reset --hard origin/main
 sudo nixos-rebuild switch --flake .#ace
 sudo systemctl restart pterodactyl-blueprint-install.service
 sudo systemctl restart pterodactyl-blueprint-extensions-configure.service

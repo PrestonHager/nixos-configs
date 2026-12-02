@@ -23,8 +23,8 @@
     ./vaultwarden.nix
     ./wg-portal.nix
     ./technitium.nix
-    ./zitadel.nix
     ./keycloak.nix
+    ./dashboard.nix
   ];
 
   # Enable Podman (or Docker) for use with oci-containers

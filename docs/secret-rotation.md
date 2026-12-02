@@ -56,7 +56,7 @@ A query for anything not rotated in 45 days: `time() - ace_secret_rotation_last_
 
 Run all of this as root on ace. ace's age key (`/var/lib/sops/age/keys.txt`) is a recipient of every file, so ace can decrypt and re-encrypt. The other recipients come from nix-secrets `.sops.yaml`.
 
-1. **Make the new value** in the service it belongs to: change the database user's password, regenerate the OIDC secret in Zitadel, or roll the API key. Do this first only when the old and new values can't both work at once; otherwise update sops first. The [per-secret notes](#per-secret-notes) say which.
+1. **Make the new value** in the service it belongs to: change the database user's password or roll the API key. Do this first only when the old and new values can't both work at once; otherwise update sops first. The [per-secret notes](#per-secret-notes) say which.
 2. **Edit the sops file:**
 
    ```bash
@@ -92,8 +92,7 @@ These passwords are used in two places: inside the database, and in the app's en
 
 | Secret (file → key) | Change in the database | Other copies to update |
 |---|---|---|
-| Zitadel DB: `containers/zitadel-config.yaml` → `zitadel-db-env` `POSTGRES_PASSWORD` and `zitadel-env` `ZITADEL_DATABASE_POSTGRES_ADMIN_PASSWORD` / `ZITADEL_DATABASE_POSTGRES_USER_PASSWORD` | `podman exec -it zitadel-db psql -U postgres -c '\password <user>'` (prompts, so nothing goes in argv) | Both env blobs. The `POSTGRES_*` values only matter when the database is first created |
-| Matrix DB: `containers/matrix.yaml` → `matrix-db-env` `POSTGRES_PASSWORD` | `podman exec -it matrix-db psql -U synapse -c '\password synapse'` | `matrix-synapse-init` renders the homeserver config from this value; its `restartUnits` re-run it |
+| Matrix DB: `containers/matrix.yaml` → `matrix-db-env` `POSTGRES_PASSWORD` | `podman exec -it matrix-db psql -U synapse -c '\password synapse'` (prompts, so nothing goes in argv) | `matrix-synapse-init` renders the homeserver config from this value; its `restartUnits` re-run it |
 | Coolify DB: `containers/coolify.yaml` → `coolify-db-env` `POSTGRES_PASSWORD` and `coolify-env` `DB_PASSWORD` | `podman exec -it coolify-db psql -U coolify -c '\password coolify'` | Both keys |
 | Coolify Redis: `containers/coolify.yaml` → `coolify-redis-env` `REDIS_PASSWORD` and `coolify-env` `REDIS_PASSWORD` | None: Redis reads it from the env at start | Both keys; deploy restarts both containers |
 | Nextcloud DB: `containers/nextcloud.yaml` → `nextcloud-environment` / `nextcloud-db-environment` `MARIADB_PASSWORD` | `podman exec -it nextcloud-db mariadb -u root -p` then `ALTER USER …` | **`config.php` `dbpassword` is the value Nextcloud really uses.** Edit `'dbpassword'` in `/var/www/html/config/config.php` (inside the container) with an editor. Don't use `occ config:system:set --value=…`, which puts the password in argv. The env copies are only used on first install |
@@ -105,27 +104,26 @@ These passwords are used in two places: inside the database, and in the app's en
 
 | Secret | Notes |
 |---|---|
-| `zitadel-env` `ZITADEL_MASTERKEY` | **Do not rotate in place.** It encrypts Zitadel's stored keys and secrets. Changing it needs Zitadel's re-encryption procedure and a tested restore. |
 | `coolify-env` `APP_KEY`, `pterodactyl-env` `APP_KEY` | **Do not rotate casually.** Laravel encrypts stored values with it (Coolify server keys and env vars, panel 2FA and API data), and those become unreadable. Only rotate after a leak, with a plan for re-entering those values. |
 | `matrix-secrets` `SYNAPSE_MACAROON_SECRET_KEY`, `SYNAPSE_FORM_SECRET` | Safe to rotate. Every Matrix client is signed out and must sign in again. `SYNAPSE_REGISTRATION_SHARED_SECRET` is only used for admin registration and is safe to rotate any time. |
 | `pterodactyl-oauth-env` `OAUTH2_PROXY_COOKIE_SECRET` | Safe; signs panel SSO users out. 32 random bytes, base64 (`openssl rand -base64 32 \| tr -d '\n'`). |
 | `wg-portal-config` (`containers/wg-portal-config.yaml`) | `core.admin_password` only seeds the local admin on first start; change it in the portal UI, then in sops. `database.encryption_passphrase` encrypts peer keys in `sqlite.db`, so **don't change it** without wg-portal's migration. The web session/CSRF secrets are now generated on ace (`wg-portal-web` above), and their sops copies are no longer used. |
 | `restic-password` (`hosts/ace/backup.yaml`) | Add a second key before removing the old one: `restic key add` (it prompts for the new password), check `restic snapshots` with the new password, then the sops workflow, then `restic key remove <old-id>` (`restic key list` shows the ids). |
 
-### OIDC client secrets (Zitadel)
+### OIDC client secrets (Keycloak)
 
 | App | sops key |
 |---|---|
-| Grafana | `grafana-oauth-env` `GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET` |
-| Matrix | `matrix-oauth-env` `SYNAPSE_OIDC_CLIENT_SECRET` |
-| Nextcloud | `nextcloud-oidc-env` `NEXTCLOUD_OIDC_CLIENT_SECRET` |
-| Jellyfin | `jellyfin-oauth-env` `JELLYFIN_OIDC_CLIENT_SECRET` |
+| Grafana | `grafana-keycloak-env` `GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET` |
+| Matrix | `matrix-oauth-env` `KEYCLOAK_CLIENT_SECRET` |
+| Nextcloud | `nextcloud-oidc-env` `KEYCLOAK_CLIENT_SECRET` |
+| Jellyfin | `jellyfin-oauth-env` `KEYCLOAK_CLIENT_SECRET` |
 | Hydrodactyl (both panels) | `pterodactyl-oauth-env` `PTERODACTYL_OIDC_CLIENT_SECRET` |
 | Technitium | `technitium-oidc-env` `TECHNITIUM_OIDC_CLIENT_SECRET` |
-| Coolify | `coolify-zitadel-env` `ZITADEL_CLIENT_SECRET` |
+| Coolify | `coolify-keycloak-env` `KEYCLOAK_CLIENT_SECRET` |
 | wg-portal | `client_secret` inside `wg-portal-config` |
 
-Zitadel invalidates the old secret the moment a new one is generated, so logins to that app fail until the deploy finishes. Keep the window short: have the sops file open first, then in the Zitadel console go to **Projects → Home Lab → \<app\> → Regenerate client secret**. Paste the new value straight into the file, save, and continue the workflow. Each secret's `restartUnits` re-run the app's SSO setup unit (for example `jellyfin-sso-setup`, `pterodactyl-sso-configure`, `coolify-zitadel-oauth`), which writes the new value into the app.
+The sops value is the source: `keycloak-realm-sync` sets each Keycloak client (`homelab.keycloak.clients.<name>.secret`) to the value in the app's sops file, so nothing is regenerated in the Keycloak console. Put a new random value in the file and continue the workflow. Each secret's `restartUnits` restart the app or re-run its SSO setup unit (for example `jellyfin-sso-setup`, `coolify-keycloak-oauth`), which writes the new value into the app. Not every secret also restarts `keycloak-realm-sync`, so run `systemctl restart keycloak-realm-sync` after the deploy and check `journalctl -u keycloak-realm-sync -b`. Logins to that app fail until both sides have the new value.
 
 ## External credentials
 

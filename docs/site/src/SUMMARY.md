@@ -10,6 +10,7 @@
 - [Backups](ace/backups.md)
 - [Coolify](ace/coolify.md)
 - [DNS (Technitium)](shared/dns.md)
+- [Homebridge](ace/homebridge.md)
 - [Jellyfin](ace/jellyfin.md)
 - [Matrix](ace/matrix.md)
 - [Monitoring](ace/monitoring.md)
@@ -24,8 +25,10 @@
 - [Pterodactyl DNS Plugin Plan](ace/pterodactyl-plugin-dns-records-plan.md)
 - [Pterodactyl Port Forward](ace/pterodactyl-plugin-port-forward.md)
 - [Pterodactyl Port Forward Plan](ace/pterodactyl-plugin-port-forward-plan.md)
-- [Zitadel](ace/zitadel.md)
+- [Zitadel (retired)](ace/zitadel.md)
 - [Keycloak](ace/keycloak.md)
+- [Homelab Dashboard](ace/dashboard.md)
+- [MCP Servers](ace/mcp.md)
 
 # PowerEdge hosts
 
@@ -49,6 +52,7 @@
 
 # Shared
 
+- [One repo, many hosts](shared/hosts-and-branches.md)
 - [GitHub Actions runners](shared/github-runner.md)
 - [Security audit (Oct 2026)](shared/security-audit.md)
 - [Configuration review (2026-10-24)](shared/config-review.md)

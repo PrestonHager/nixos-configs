@@ -44,11 +44,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1789770686,
-        "narHash": "sha256-uZkBR7yHdIKUFB5SZdfgh1qkGfI3XmYmI/lTiquxbck=",
+        "lastModified": 1795168368,
+        "narHash": "sha256-D35n2Q2v1KrlF9LS/pFl8Z3EBMJW6qvPw5q4HMbXXLg=",
         "owner": "nix-community",
         "repo": "disko",
-        "rev": "725ea35e410ad83be4931d1bff7e090eacaf3563",
+        "rev": "44761d4f745b95e037458a0e57133c5700c8e320",
         "type": "github"
       },
       "original": {
@@ -116,17 +116,37 @@
         ]
       },
       "locked": {
-        "lastModified": 1791163078,
-        "narHash": "sha256-DiuwfdoZtEqVRsWuAhXcHa+cfvkr0t/xWW8ugkcxNyI=",
+        "lastModified": 1795827905,
+        "narHash": "sha256-Udjs2j0EkvK+qGXKHRIQwXWRgzNBIl4oXSUktuOzbmQ=",
         "owner": "nix-community",
         "repo": "home-manager",
-        "rev": "f53f3267f5d009dd8f99443505e609389d7ff267",
+        "rev": "5f5abf5eb8de62d954232f3797b5bf4505656b91",
         "type": "github"
       },
       "original": {
         "owner": "nix-community",
         "repo": "home-manager",
         "type": "github"
+      }
+    },
+    "homelab-dashboard": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1795925803,
+        "narHash": "sha256-YB5KoCW4hnvjk/lf1j5G4VzDzkomq/CSeRQb/hIvueM=",
+        "ref": "refs/heads/main",
+        "rev": "76ad96897b85142a523cbab465dc1412f008772e",
+        "revCount": 41,
+        "type": "git",
+        "url": "ssh://git@github.com/PrestonHager/homelab-dashboard.git"
+      },
+      "original": {
+        "type": "git",
+        "url": "ssh://git@github.com/PrestonHager/homelab-dashboard.git"
       }
     },
     "nix-secrets": {
@@ -137,11 +157,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1793797096,
-        "narHash": "sha256-Qn2yDTXM14fvqbucQreiu5Qwx/7Y5Ok7b0050QfTTCI=",
+        "lastModified": 1795920641,
+        "narHash": "sha256-ZtaiXmPnRGh8pe8N6xB3oOBmfQK5aue0scoKXp7jFP4=",
         "ref": "refs/heads/main",
-        "rev": "57cffc93f625433cec74a195066d6a38e48c109d",
-        "revCount": 109,
+        "rev": "3cc73a76dbbab8f142aa692d11ceab5ac8d131e7",
+        "revCount": 131,
         "type": "git",
         "url": "ssh://git@github.com/PrestonHager/nixos-secrets.git"
       },
@@ -173,11 +193,11 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1793726008,
-        "narHash": "sha256-jQp1wKvbwWdLBASTXkSi/VYmDJ5AbBi1WvcMt9HWJC8=",
+        "lastModified": 1795546490,
+        "narHash": "sha256-fD1nLSQM8tFob51/thCOr49JIAIjoqybAY27/+hwZQI=",
         "owner": "nixos",
         "repo": "nixpkgs",
-        "rev": "1d060086d60cb76a40cf37109f979d88a5bd6396",
+        "rev": "58d0d3e9d527ca7263be6a45d1f86eacdc700dab",
         "type": "github"
       },
       "original": {
@@ -277,6 +297,7 @@
         "blueprint-framework": "blueprint-framework",
         "disko": "disko",
         "home-manager": "home-manager",
+        "homelab-dashboard": "homelab-dashboard",
         "nix-secrets": "nix-secrets",
         "nixos-wsl": "nixos-wsl",
         "nixpkgs": "nixpkgs",
@@ -295,11 +316,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1791103873,
-        "narHash": "sha256-nFxM+pKoZ8LJAEnUXARyCaOAloWgaW9kZQOSjWzKcTE=",
+        "lastModified": 1795471345,
+        "narHash": "sha256-2p8/wnENYHU2Z79Ir/rpq+V1sMI9mSD6xGAlvlbVBUY=",
         "owner": "Mic92",
         "repo": "sops-nix",
-        "rev": "dcd241ba97088c22569d1573286e1b9daad340c0",
+        "rev": "d5abe5e53200ad48254e8e6bd95e6cef94e66577",
         "type": "github"
       },
       "original": {

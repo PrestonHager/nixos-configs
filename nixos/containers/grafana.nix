@@ -10,16 +10,44 @@ let
     "grafana/provisioning/alerting/security-alert-rules.yaml"
     "grafana/provisioning/datasources/loki.yaml"
   ];
-  grafanaVersion = "13.3.0";
+  grafanaVersion = "13.3.2";
   # Remote image renderer (replaces deprecated in-Grafana plugin). Shares pod network with Grafana.
-  imageRendererImage = "docker.io/grafana/grafana-image-renderer@sha256:a7970b826f6e477461e02bf5463d92634e9ad27d525e4e50296978a2e592d2d7"; # v5.12.10
+  imageRendererImage = "docker.io/grafana/grafana-image-renderer@sha256:cfa6c8f63e6d626f90208f2880f15bd5facc279daec1b9bb642af07aa850d95e"; # v5.12.11
   grafanaPort = 8082;
   grafanaRuntimeEnv = "/run/grafana/container.env";
   rendererRuntimeEnv = "/run/grafana/renderer.env";
   grafanaAlertingDir = "/run/grafana/provisioning/alerting";
+  # OIDC login through Keycloak (client `grafana`, docs/monitoring-ace.md).
+  kcIssuer = "https://keycloak.prestonhager.com/realms/homelab";
+  kcOidc = "${kcIssuer}/protocol/openid-connect";
   # Host /etc/hosts maps *.prestonhager.com → 127.0.0.1; inside the container that is
   # loopback, not Caddy on the host. Override so server-side OAuth token/userinfo calls work.
-  zitadelDomain = "zitadel.prestonhager.com";
+  idpDomain = "keycloak.prestonhager.com";
+  # All of the OAuth settings live here; the client is public with PKCE.
+  keycloakOauthEnv = {
+    GF_AUTH_GENERIC_OAUTH_ENABLED = "true";
+    GF_AUTH_GENERIC_OAUTH_NAME = "Keycloak";
+    GF_AUTH_GENERIC_OAUTH_CLIENT_ID = "grafana";
+    GF_AUTH_GENERIC_OAUTH_SCOPES = "openid profile email groups";
+    GF_AUTH_GENERIC_OAUTH_AUTH_URL = "${kcOidc}/auth";
+    GF_AUTH_GENERIC_OAUTH_TOKEN_URL = "${kcOidc}/token";
+    GF_AUTH_GENERIC_OAUTH_API_URL = "${kcOidc}/userinfo";
+    GF_AUTH_GENERIC_OAUTH_USE_PKCE = "true";
+    GF_AUTH_GENERIC_OAUTH_ALLOW_SIGN_UP = "true";
+    # Existing accounts have login = email (how logins from the previous
+    # identity provider were created). Keep it, and find them by email: the
+    # Keycloak `sub` differs from the old one stored in user_auth. Keycloak emails are set by
+    # admins (no self sign-up), so the email lookup is safe here.
+    GF_AUTH_GENERIC_OAUTH_LOGIN_ATTRIBUTE_PATH = "email";
+    GF_AUTH_GENERIC_OAUTH_EMAIL_ATTRIBUTE_PATH = "email";
+    GF_AUTH_GENERIC_OAUTH_NAME_ATTRIBUTE_PATH = "name";
+    GF_AUTH_OAUTH_ALLOW_INSECURE_EMAIL_LOOKUP = "true";
+    GF_AUTH_GENERIC_OAUTH_GROUPS_ATTRIBUTE_PATH = "groups";
+    GF_AUTH_GENERIC_OAUTH_ALLOW_ASSIGN_GRAFANA_ADMIN = "true";
+    GF_AUTH_GENERIC_OAUTH_SKIP_ORG_ROLE_SYNC = "false";
+    GF_AUTH_GENERIC_OAUTH_ROLE_ATTRIBUTE_PATH = "contains(groups || `[]`, 'grafana_admin') && 'GrafanaAdmin' || 'Viewer'";
+    GF_AUTH_SIGNOUT_REDIRECT_URL = "${kcOidc}/logout?client_id=grafana&post_logout_redirect_uri=https%3A%2F%2Fgrafana.prestonhager.com%2Flogin";
+  };
   grafanaContainerEnvScript = pkgs.writeShellScript "grafana-container-env" ''
     set -euo pipefail
     # Secrets land in these files; never let them exist world-readable, even briefly.
@@ -38,6 +66,15 @@ let
       exit 1
     fi
     grep -v '^GF_SMTP_' "${grafanaRuntimeEnv}" > "${grafanaRuntimeEnv}.tmp" || true
+    mv "${grafanaRuntimeEnv}.tmp" "${grafanaRuntimeEnv}"
+    # keycloakOauthEnv holds the OAuth settings: drop any left in the sops env
+    # and take the Keycloak client secret from grafana-keycloak-env.
+    grep -v '^GF_AUTH_GENERIC_OAUTH_' "${grafanaRuntimeEnv}" > "${grafanaRuntimeEnv}.tmp" || true
+    grep '^GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET=.' "${config.sops.secrets."grafana-keycloak-env".path}" \
+      >> "${grafanaRuntimeEnv}.tmp" || {
+      echo "grafana-container-env: GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET missing from grafana-keycloak-env" >&2
+      exit 1
+    }
     mv "${grafanaRuntimeEnv}.tmp" "${grafanaRuntimeEnv}"
     {
       printf '%s\n' 'GF_SMTP_ENABLED=true'
@@ -76,7 +113,27 @@ EOF
     chmod 644 "$outFile"
   '';
 in {
+  # Keycloak client: confidential (Grafana's server does the code exchange),
+  # plus PKCE. The secret is in grafana-keycloak-env.
+  homelab.keycloak.clients.grafana = {
+    name = "Grafana";
+    redirectUris = [ "https://grafana.prestonhager.com/login/generic_oauth" ];
+    postLogoutRedirectUris = [ "https://grafana.prestonhager.com/login" ];
+    secret = {
+      file = config.sops.secrets."grafana-keycloak-env".path;
+      key = "GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET";
+    };
+    settings.attributes."pkce.code.challenge.method" = "S256";
+  };
+  homelab.keycloak.testUser.groups = [ "grafana_admin" ];
+
   sops.secrets = {
+    # GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET of the Keycloak `grafana` client.
+    "grafana-keycloak-env" = {
+      sopsFile = "${sops-path}/secrets/containers/grafana-oauth.yaml";
+      key = "grafana-keycloak-env";
+      restartUnits = [ "podman-grafana.service" "keycloak-realm-sync.service" ];
+    };
     "grafana-oauth-env" = {
       sopsFile = "${sops-path}/secrets/containers/grafana-oauth.yaml";
       key = "grafana-oauth-env";
@@ -178,7 +235,7 @@ in {
         fi
         if ${pkgs.podman}/bin/podman pod exists grafana-pod; then
           if ! ${pkgs.podman}/bin/podman pod inspect grafana-pod --format '{{range .InfraConfig.HostAdd}}{{.}} {{end}}' \
-            | grep -q "${zitadelDomain}:''${hostGw}"; then
+            | grep -q "${idpDomain}:''${hostGw}"; then
             ${pkgs.podman}/bin/podman pod stop -t 10 grafana-pod || true
             ${pkgs.podman}/bin/podman pod rm -f grafana-pod || true
           fi
@@ -186,7 +243,7 @@ in {
         if ! ${pkgs.podman}/bin/podman pod exists grafana-pod; then
           ${pkgs.podman}/bin/podman pod create \
             --name grafana-pod \
-            --add-host=${zitadelDomain}:''${hostGw} \
+            --add-host=${idpDomain}:''${hostGw} \
             --add-host=host.containers.internal:host-gateway \
             --dns=192.168.5.5 \
             -p 127.0.0.1:${toString grafanaPort}:3000 \
@@ -218,7 +275,8 @@ in {
       GF_SERVER_ROOT_URL = "https://grafana.prestonhager.com/";
       GF_SERVER_ENFORCE_DOMAIN = "true";
       GF_SERVER_ENABLE_GZIP = "true";
-      # Zitadel OIDC and SMTP password are configured via runtime env file.
+      # SMTP password and the OAuth client secret come from the runtime env
+      # file; the rest of the Keycloak OAuth settings from keycloakOauthEnv below.
       GF_AUTH_LDAP_ENABLED = "false";
       GF_AUTH_DISABLE_LOGIN_FORM = "false";
       # Default org role for new OAuth users when role_attribute_path does not match.
@@ -229,7 +287,7 @@ in {
       GF_RENDERING_CALLBACK_URL = "http://127.0.0.1:3000/";
       GF_RENDERING_TIMEOUT = "30";
       GF_UNIFIED_ALERTING_ENABLED = "true";
-    };
+    } // keycloakOauthEnv;
 
     volumes = [
       "/etc/passwd:/etc/passwd:ro"

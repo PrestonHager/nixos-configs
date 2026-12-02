@@ -18,12 +18,13 @@ Before each snapshot, `homelab-db-dumps` writes to `/stor/backup/dumps/`:
 |---|---|
 | `mediawiki-db`, `pterodactyl-db`, `pterodactyl-test-db` | `mariadb-dump` as root of the application databases plus accounts (`--system=users --insert-ignore`; accounts are skipped on any instance where that option fails). Not `--all-databases`: see [Restore tests](#restore-tests) |
 | `nextcloud-db` | `mariadb-dump --databases nextcloud` with the credentials from Nextcloud's `config.php` (the env passwords no longer match) |
-| `coolify-db`, `matrix-db`, `zitadel-db` | `pg_dumpall` |
+| `coolify-db`, `matrix-db`, `keycloak-db` | `pg_dumpall` |
 | `vaultwarden.sqlite3` | SQLite online `.backup` (consistent while running) |
+| `homelab-dashboard.sqlite` | SQLite online `.backup` of `/var/lib/homelab-dashboard/dashboard.sqlite` (skipped until it exists) |
 
 A failed dump fails the whole run, so stale dumps are never snapshotted silently.
 
-Files: the dumps, `/vw-data` (minus the live DB and icon cache), `/stor/nextcloud/data`, `/mw/images`, `/mw/html/LocalSettings.php`, `/jf/config`, `/stor/coolify/app`, `/zitadel/login-client`, `/pterodactyl/secrets`, `/stor/technitium`. The NixOS configuration itself lives in git.
+Files: the dumps, `/vw-data` (minus the live DB and icon cache), `/stor/nextcloud/data`, `/mw/images`, `/mw/html/LocalSettings.php`, `/jf/config`, `/stor/coolify/app`, `/pterodactyl/secrets`, `/stor/technitium`. The NixOS configuration itself lives in git.
 
 ## Using the repository
 
@@ -52,6 +53,11 @@ zcat matrix-db.sql.gz | podman exec -i matrix-db sh -c 'psql -U "$POSTGRES_USER"
 # Vaultwarden
 systemctl stop podman-vaultwarden
 cp vaultwarden.sqlite3 /vw-data/db.sqlite3 && rm -f /vw-data/db.sqlite3-wal /vw-data/db.sqlite3-shm
+
+# Homelab dashboard
+systemctl stop podman-dashboard
+install -o 65534 -g 65534 -m 600 homelab-dashboard.sqlite /var/lib/homelab-dashboard/dashboard.sqlite
+rm -f /var/lib/homelab-dashboard/dashboard.sqlite-wal /var/lib/homelab-dashboard/dashboard.sqlite-shm
 ```
 
 Restart the app afterwards. For containers in a pod (Hydrodactyl, MediaWiki), restart the app container after its database so it rejoins the pod network.

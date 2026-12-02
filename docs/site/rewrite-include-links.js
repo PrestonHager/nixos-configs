@@ -129,7 +129,7 @@ function rewriteText(text, chapter, idx) {
     const posixHref = p.replace(/\\/g, "/");
     if (posixHref.endsWith(".md") && posixHref.includes("/apps/")) {
       const norm = path.posix.normalize(path.posix.join("docs", posixHref));
-      const url = `https://github.com/PrestonHager/nixos-configs/blob/dell-poweredge-r730xd/${norm}`;
+      const url = `https://github.com/PrestonHager/nixos-configs/blob/main/${norm}`;
       changes.push([href, url]);
       return `[${label}](${url})`;
     }

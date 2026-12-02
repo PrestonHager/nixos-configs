@@ -51,7 +51,7 @@ in
   # netavark and traverse FORWARD, not nixos-fw, so they need no entry here. Other podman
   # bridges (coolify podman1, runner networks) get nothing beyond the global allow list.
   #   53 tcp/udp  DNS (containers started with --dns=192.168.5.5, VPN clients)
-  #   80, 443     Caddy: containers reach vhosts via host-gateway (Zitadel OIDC, Nextcloud),
+  #   80, 443     Caddy: containers reach vhosts via host-gateway (Keycloak OIDC, Nextcloud),
   #               VPN clients browse the LAN sites
   #   443 udp     HTTP/3 to Caddy
   #   2020        Caddy metrics (Prometheus)

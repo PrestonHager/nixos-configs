@@ -25,6 +25,13 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # Homelab dashboard (private repo). ace builds its image from source,
+    # nothing is published (nixos/containers/dashboard.nix).
+    homelab-dashboard = {
+      url = "git+ssh://git@github.com/PrestonHager/homelab-dashboard.git";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # Our pterodactyl-wings binary for any node branches
     pterodactyl-wings = {
       url = "github:PrestonHager/pterodactyl-wings-nix-overlay";

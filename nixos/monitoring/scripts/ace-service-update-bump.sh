@@ -27,13 +27,6 @@ TARGET="${TARGET#v}"
 path="${ACE_NIXOS_DIR}/${NIX_FILE}"
 [[ -f "$path" ]] || { echo "missing nix file: $path" >&2; exit 1; }
 
-if [[ "$SERVICE" == "nextcloud" ]]; then
-  if ! podman manifest inspect "docker.io/library/nextcloud:${TARGET}" >/dev/null 2>&1; then
-    echo "docker.io/library/nextcloud:${TARGET} is not published on Docker Hub; refusing bump" >&2
-    exit 1
-  fi
-fi
-
 cd "$ACE_NIXOS_DIR"
 branch="$(git rev-parse --abbrev-ref HEAD)"
 
@@ -54,37 +47,79 @@ if ! git rebase --autostash "origin/${branch}"; then
   exit 1
 fi
 
+# Container images ace runs, one per line, from the flake as the tree stands.
+ace_images() {
+  nix eval --json "${ACE_NIXOS_DIR}#nixosConfigurations.ace.config.virtualisation.oci-containers.containers" \
+    --apply 'cs: map (c: c.image) (builtins.attrValues cs)' | jq -r '.[]' | sort -u
+}
+
+# A tag can exist before its amd64 build does: on 2026-11-13 nextcloud:35.0.3's
+# index had no amd64 entry for a few minutes, the bump went in, the pull failed
+# and podman-nextcloud hit its start limit. Ask for the linux/amd64 image the way
+# podman resolves it: an index without one fails, a single-arch image must be amd64.
+image_has_amd64() {
+  local arch
+  arch="$(skopeo inspect --override-os linux --override-arch amd64 \
+    --format '{{.Architecture}}' "docker://$1" 2>/dev/null)" && [[ "$arch" == amd64 ]]
+}
+
+sed_escape() {
+  local s="${1//\\/\\\\}"
+  s="${s//|/\\|}"
+  printf '%s' "${s//&/\\&}"
+}
+
+# Rules with "digestImage" pin <image>@sha256:<digest> followed by a
+# "<comment><version>" note; resolve the digest of <image>:<prefix><TARGET>.
+# Resolved digests, keyed by rule index, for the already-at-target check.
+declare -A rule_digest=()
+
 tmp="$(mktemp)"
 cp "$path" "$tmp"
 
+rule_idx=0
 while IFS= read -r rule; do
   [[ -z "$rule" ]] && continue
   match="$(jq -r '.match' <<<"$rule")"
-  suffix="$(jq -r '.suffix' <<<"$rule")"
   prefix="$(jq -r '.prefix // ""' <<<"$rule")"
+  digest_image="$(jq -r '.digestImage // ""' <<<"$rule")"
   version="${prefix}${TARGET}"
+  esc_match="$(sed_escape "$match")"
 
-  esc_match="${match//\\/\\\\}"
-  esc_match="${esc_match//|/\\|}"
-  esc_match="${esc_match//&/\\&}"
-  esc_suffix="${suffix//\\/\\\\}"
-  esc_suffix="${esc_suffix//|/\\|}"
-  esc_suffix="${esc_suffix//&/\\&}"
-  esc_version="${version//\\/\\\\}"
-  esc_version="${esc_version//|/\\|}"
-  esc_version="${esc_version//&/\\&}"
-
-  sed -i "s|\(${esc_match}\)[^\"]*|\1${esc_version}|g" "$tmp"
+  if [[ -n "$digest_image" ]]; then
+    comment="$(jq -r '.comment // ""' <<<"$rule")"
+    if ! digest="$(skopeo inspect --format '{{.Digest}}' "docker://${digest_image}:${version}")" \
+      || [[ ! "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+      echo "could not resolve digest for ${digest_image}:${version}; refusing bump" >&2
+      exit 1
+    fi
+    rule_digest[$rule_idx]="$digest"
+    if [[ -n "$comment" ]]; then
+      sed -i "s|\(${esc_match}\)sha256:[0-9a-f]*\(.*$(sed_escape "$comment")\)[^[:space:]]*|\1${digest}\2${TARGET}|g" "$tmp"
+    else
+      sed -i "s|\(${esc_match}\)sha256:[0-9a-f]*|\1${digest}|g" "$tmp"
+    fi
+  else
+    sed -i "s|\(${esc_match}\)[^\"]*|\1$(sed_escape "$version")|g" "$tmp"
+  fi
+  rule_idx=$((rule_idx + 1))
 done < <(jq -c --arg s "$SERVICE" '.[$s].bumpRules[]?' "$ACE_REGISTRY")
 
 if [[ "$(cat "$path")" == "$(cat "$tmp")" ]]; then
   rm -f "$tmp"
   already_at_target=0
+  rule_idx=0
   while IFS= read -r rule; do
     [[ -z "$rule" ]] && continue
     match="$(jq -r '.match' <<<"$rule")"
     prefix="$(jq -r '.prefix // ""' <<<"$rule")"
-    if grep -qF "${match}${prefix}${TARGET}" "$path"; then
+    if [[ -n "${rule_digest[$rule_idx]:-}" ]]; then
+      needle="${match}${rule_digest[$rule_idx]}"
+    else
+      needle="${match}${prefix}${TARGET}"
+    fi
+    rule_idx=$((rule_idx + 1))
+    if grep -qF "$needle" "$path"; then
       already_at_target=1
       break
     fi
@@ -104,7 +139,29 @@ if [[ "$(cat "$path")" == "$(cat "$tmp")" ]]; then
   # At the target but uncommitted: an earlier run rebuilt from a dirty tree
   # without committing. Commit it below so /etc/nixos does not drift.
 else
+  if ! images_before="$(ace_images)"; then
+    rm -f "$tmp"
+    echo "could not evaluate ace's container images; refusing bump" >&2
+    exit 1
+  fi
+  orig="$(mktemp)"
+  cp "$path" "$orig"
   mv "$tmp" "$path"
+  restore_and_fail() {
+    cp "$orig" "$path"
+    rm -f "$orig"
+    echo "$1; ${NIX_FILE} restored, refusing bump" >&2
+    exit 1
+  }
+  images_after="$(ace_images)" \
+    || restore_and_fail "could not evaluate ace's container images after the edit"
+  new_images="$(comm -13 <(printf '%s\n' "$images_before") <(printf '%s\n' "$images_after"))"
+  while IFS= read -r img; do
+    [[ -z "$img" ]] && continue
+    image_has_amd64 "$img" || restore_and_fail "${img} has no linux/amd64 image (yet)"
+    printf 'Checked %s: linux/amd64 available\n' "$img"
+  done <<<"$new_images"
+  rm -f "$orig"
 fi
 
 git add "$NIX_FILE"

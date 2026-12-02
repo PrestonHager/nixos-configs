@@ -27,7 +27,7 @@ Ace itself uses resolver **192.168.5.5** in `hosts/ace/default.nix` (Technitium 
 | Service | Bind | Notes |
 |---------|------|-------|
 | Technitium DNS | `192.168.5.5:53` udp/tcp | **Primary house / game LAN DNS** |
-| Technitium DNS (loopback) | `127.0.0.1:5353` udp/tcp | Local diagnostics / `dig @127.0.0.1 -p 5353` |
+| Technitium DNS (loopback) | `127.0.0.1:5335` udp/tcp | Local diagnostics / `dig @127.0.0.1 -p 5335` (not 5353, which is mDNS) |
 | Technitium UI | `127.0.0.1:5380` tcp | Caddy → `dns.prestonhager.com` |
 | Technitium DoH backend | `127.0.0.1:8053` tcp | DNS-over-HTTP; Caddy terminates TLS |
 | Technitium DoT | `:853` tcp | Native TLS (PFX from Caddy LE cert) |
@@ -118,7 +118,7 @@ The apex and `www` are orange-clouded in Cloudflare (GitHub Pages origin). The z
 | grafana | CNAME | grafana.internal.prestonhager.com |
 | cloud | CNAME | cloud.internal.prestonhager.com |
 | dns | CNAME | dns.internal.prestonhager.com |
-| panel, test.panel, prometheus, jellyfin, vault, wg, metrics.wg, zitadel, keycloak, matrix, factorio, game, mc, vpn, serverdocs, update, coolify | CNAME | ace.internal.prestonhager.com |
+| panel, test.panel, prometheus, jellyfin, vault, wg, metrics.wg, keycloak, matrix, factorio, game, mc, vpn, serverdocs, update, coolify | CNAME | ace.internal.prestonhager.com |
 | crux.lc1.nm.us | CNAME | crux.internal.prestonhager.com |
 | nova.lc1.nm.us | CNAME | nova.internal.prestonhager.com |
 | elara.lc1.nm.us, zenith.lc1.nm.us, mars.lc1.nm.us | CNAME | matching `*.internal.prestonhager.com` |
@@ -134,7 +134,7 @@ Public Cloudflare CNAMEs that target `ip1.lc1.nm.us.prestonhager.com` (98.249.78
 | Public name | LAN target |
 |-------------|------------|
 | cloud, dns, grafana | matching `*.internal.prestonhager.com` A → 192.168.5.5 |
-| ace, coolify, factorio, game, jellyfin, matrix, mc, metrics.wg, panel, prometheus, test.panel, update, vault, vpn, wg, zitadel, serverdocs | ace.internal.prestonhager.com → 192.168.5.5 |
+| ace, coolify, factorio, game, jellyfin, matrix, mc, metrics.wg, panel, prometheus, test.panel, update, vault, vpn, wg, serverdocs | ace.internal.prestonhager.com → 192.168.5.5 |
 | crux.lc1.nm.us | crux.internal.prestonhager.com → 192.168.5.6 |
 | nova.lc1.nm.us | nova.internal.prestonhager.com → 192.168.5.7 |
 | mars.lc1.nm.us | mars.internal.prestonhager.com → 192.168.5.15 |
@@ -182,7 +182,7 @@ A public DNS record does not make a site public. Admin surfaces answer only ace 
 
 | Restricted to LAN/tailnet/VPN | Public |
 |---|---|
-| `test.panel`, `wg`, `metrics.wg`, `prometheus`, `serverdocs`, `coolify` (except `/webhooks/*`), `dns` web console, `vault` `/admin`, `matrix` `/_synapse/admin`, `ai`, `phorge`, spacetime management paths | `panel`, `grafana`, `vault`, `cloud`, `zitadel`, `jellyfin`, `matrix`, `update` (GET is read-only), DoH `/dns-query`, `animal-search`, Coolify apps, Wings node hosts |
+| `test.panel`, `wg`, `metrics.wg`, `prometheus`, `keycloak`, `serverdocs`, `coolify` (except `/webhooks/*`), `dns` web console, `vault` `/admin`, `matrix` `/_synapse/admin`, `ai`, `phorge`, spacetime management paths | `panel`, `grafana`, `vault`, `cloud`, `jellyfin`, `matrix`, `update` (GET is read-only), DoH `/dns-query`, `animal-search`, Coolify apps, Wings node hosts |
 
 Because the check is on the connecting address, a LAN or tailnet client should reach ace directly (Technitium answers `ace.internal` → `192.168.5.5`; tailnet clients need Technitium as their DNS server or a route to `192.168.5.0/24`). A tailnet client that resolves the public IP connects from its own public address and gets 403. Public ace vhosts also get HSTS (1 year), `X-Content-Type-Options: nosniff` and a `Referrer-Policy` unless the app sets its own (`securityHeaders` in `lib.nix`).
 
@@ -380,6 +380,23 @@ Enabling **NAT hairpin / NAT loopback** on Astracap would let LAN clients use pu
 - Nextcloud: [nextcloud-action-plan.md](../ace/nextcloud-action-plan.md)  
 - Empty Cloudflare proxy body (orange cloud): [Ace Caddy apps](#ace-caddy-apps-grafana-vault-cloud-panel-) above — distinct from hairpin; public curl should show non-zero body and `Via: Caddy`, not `Server: cloudflare` with `Content-Length: 0`.
 
+## Web console login (SSO via Keycloak)
+
+The DNS web console (`https://dns.prestonhager.com`, LAN/tailnet/VPN only) signs in through Keycloak: realm `homelab`, client `technitium`. `technitium-sync-sso` (`nixos/containers/technitium-sso.nix`) applies the settings through the admin API whenever they change. The client is declared in that module (`homelab.keycloak.clients.technitium`), and its secret is `TECHNITIUM_OIDC_CLIENT_SECRET` in `technitium-oidc-env` (`secrets/containers/technitium.yaml`). The `TECHNITIUM_OIDC_CLIENT_ID` in that file (a numeric id from the old identity provider, [zitadel-ace.md](./zitadel-ace.md)) is not read; the client ID `technitium` is in Nix.
+
+| Setting | Value |
+|---------|-------|
+| Authority | `https://keycloak.prestonhager.com/realms/homelab` |
+| Scopes | `openid\|profile\|email\|groups` (Technitium splits on `\|`) |
+| Group map | Keycloak group `technitium_admin` → local group `Administrators` |
+| Sign-up | allowed, but only for members of a mapped group |
+
+Group membership is resynced from the `groups` claim at every login, so removing someone from `technitium_admin` in Keycloak demotes them at their next login. The container gets `--add-host=keycloak.prestonhager.com:192.168.5.5` (`technitium.nix`), because podman copies ace's `/etc/hosts`, which maps the name to 127.0.0.1. Discovery, PAR, token and userinfo go to Caddy, which allows them from the podman bridge. The local `admin` account (password in `/stor/technitium/secrets/admin-password`) is break-glass and is used by the sync units.
+
+**Accounts are linked by `sub` only.** Technitium stores the IdP's `sub` in each SSO account and has no API to change it. A new `sub` therefore means a new account, named after the email. The SSO account `prestonh` is linked to the Keycloak `sub` of `prestonh`. It holds no API tokens and no zone or section permissions, only group membership.
+
+**Regression test:** `bash tests/sso/run.sh technitium`. It checks that sign-up is refused without `technitium_admin`, that a login with it lands in Administrators and can use the admin API, and that losing the group demotes the account. It also checks that `prestonh` is still the only account for Preston. The test account is deleted afterwards.
+
 ## Technitium first run
 
 1. Deploy config and `nixos-rebuild switch --flake /etc/nixos#ace`.
@@ -396,7 +413,7 @@ dig @192.168.5.5 nova.lc1.nm.us.prestonhager.com +short   # 192.168.5.7
 dig @192.168.5.5 cloud.prestonhager.com +short            # 192.168.5.5
 
 # Loopback (diagnostics)
-dig @127.0.0.1 -p 5353 crux.lc1.nm.us.prestonhager.com +short
+dig @127.0.0.1 -p 5335 crux.lc1.nm.us.prestonhager.com +short
 
 # DoH (POST with wire-format DNS message — preferred by Technitium)
 curl -sS -H 'Content-Type: application/dns-message' \

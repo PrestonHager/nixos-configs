@@ -11,7 +11,7 @@ command = "mdbook-mermaid"
 [output.html]
 default-theme = "ayu"
 git-repository-url = "https://github.com/PrestonHager/nixos-configs"
-edit-url-template = "https://github.com/PrestonHager/nixos-configs/edit/dell-poweredge-r730xd/docs/{path}"
+edit-url-template = "https://github.com/PrestonHager/nixos-configs/edit/main/docs/{path}"
 additional-js = ["mermaid.min.js", "mermaid-init.js"]
 
 [output.html.search]

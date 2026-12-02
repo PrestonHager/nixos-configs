@@ -114,10 +114,13 @@ in {
       nix
       config.system.build.nixos-rebuild
       podman
+      skopeo
       util-linux
       openssl
       gawk
     ];
+    # Runs nixos-rebuild switch itself; a switch must not stop it mid-run.
+    restartIfChanged = false;
     serviceConfig = {
       Type = "oneshot";
       ExecStart = "${autoUpdateScript} %i";

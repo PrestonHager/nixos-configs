@@ -454,10 +454,6 @@ nextcloud_docker_latest() {
   return 1
 }
 
-current_zitadel() {
-  version_from_container_tag zitadel
-}
-
 current_synapse() {
   # Pinned by digest; the synapse image labels itself with its version.
   local v
@@ -695,8 +691,6 @@ mkdir -p "$OUT_DIR" "$CACHE_DIR"
   emit_service nextcloud "$nc_current" \
     "$(nextcloud_docker_latest "$(github_latest nextcloud/server)" || true)" \
     "$(nextcloud_docker_latest "$(github_latest_in_series nextcloud/server "$nc_current")" || true)"
-  track_gh zitadel "$(current_zitadel)" zitadel/zitadel
-  track_gh zitadel-login "$(image_version zitadel-login)" zitadel/zitadel
   # matrix-org/synapse is archived; development moved to element-hq.
   track_gh matrix-synapse "$(current_synapse)" element-hq/synapse
   track_gh technitium "$(current_technitium)" TechnitiumSoftware/DnsServer
@@ -715,7 +709,6 @@ mkdir -p "$OUT_DIR" "$CACHE_DIR"
   track_hub hydrodactyl-test-mariadb "$(image_version pterodactyl-test-db MARIADB_VERSION)" library/mariadb xyz 2
   track_hub mediawiki-mariadb "$(image_version mediawiki-db MARIADB_VERSION)" library/mariadb xyz 2
   track_hub matrix-postgres "$(image_version matrix-db PG_VERSION)" library/postgres xy
-  track_hub zitadel-postgres "$(image_version zitadel-db PG_VERSION)" library/postgres xy
   track_hub coolify-postgres "$(image_version coolify-db PG_VERSION)" library/postgres xy
   track_gh nextcloud-redis "$(current_nextcloud_redis)" redis/redis
   track_gh coolify-redis "$(image_version coolify-redis REDIS_VERSION)" redis/redis

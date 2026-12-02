@@ -5,7 +5,7 @@
 
 **Status:** Planning only (not implemented)  
 **Updated:** 2026-06-26  
-**Branch:** `dell-poweredge-r730xd`  
+**Branch:** `main`  
 **Related:** [Astracap router](../shared/network-astracap.md), [Network & SSH](../shared/network-ssh.md), [DNS Records plan](./pterodactyl-plugin-dns-records-plan.md), [Pterodactyl nodes](../pterodactyl-nodes/index.md)
 
 ---

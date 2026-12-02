@@ -53,13 +53,14 @@ let
     "https://prometheus.prestonhager.com/"
     "https://loftiawiki.org/"
     "https://matrix.prestonhager.com/_matrix/client/versions"
-    "https://zitadel.prestonhager.com/"
     # Server logins (nixos/auth/sso-login.nix) need the realm discovery document.
     "https://keycloak.prestonhager.com/realms/homelab/.well-known/openid-configuration"
     "https://cloud.prestonhager.com/"
     "https://dns.prestonhager.com/"
     # Coolify control plane (nixos/containers/coolify.nix).
     "https://coolify.prestonhager.com/api/health"
+    # Homelab dashboard (nixos/containers/dashboard.nix).
+    "https://dash.prestonhager.com/healthz"
     "http://127.0.0.1/"
   ];
 

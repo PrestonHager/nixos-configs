@@ -6,7 +6,7 @@
 //   in-place self-update would run a different version than the Nix config.
 //   (AUTOUPDATE=false in the container env does the same at every boot via
 //   `php artisan app:init`; this also covers a toggle in the UI.)
-// - Self-registration off: accounts come from Zitadel SSO (coolify-sso.nix)
+// - Self-registration off: accounts come from Keycloak SSO (coolify-sso.nix)
 //   or are created by the root user; a toggle in the UI is reverted.
 // - DNS validation off: it requires each app domain to have an A record for
 //   the deploy server (mars, 192.168.5.15), but app names deliberately

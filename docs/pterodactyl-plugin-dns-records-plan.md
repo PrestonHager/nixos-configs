@@ -5,7 +5,7 @@
 
 **Status:** Planning (partial implementation exists)  
 **Updated:** 2026-06-26  
-**Branch:** `dell-poweredge-r730xd`  
+**Branch:** `main`  
 **Related:** [DNS on ace](../shared/dns.md), [Pterodactyl Test Blueprint](./pterodactyl-test-blueprint.md), [Pterodactyl on ace](./pterodactyl.md), [Port Forward plan](./pterodactyl-plugin-port-forward-plan.md)
 
 ---
