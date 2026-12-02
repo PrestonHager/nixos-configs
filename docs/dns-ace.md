@@ -118,7 +118,7 @@ The apex and `www` are orange-clouded in Cloudflare (GitHub Pages origin). The z
 | grafana | CNAME | grafana.internal.prestonhager.com |
 | cloud | CNAME | cloud.internal.prestonhager.com |
 | dns | CNAME | dns.internal.prestonhager.com |
-| ai, panel, test.panel, prometheus, jellyfin, vault, wg, metrics.wg, zitadel, keycloak, git, matrix, spacetime, test.sui, faucet.test.sui, indexer.test.sui, factorio, game, lancache, mc, vpn, serverdocs, update | CNAME | ace.internal.prestonhager.com |
+| ai, panel, test.panel, prometheus, jellyfin, vault, wg, metrics.wg, keycloak, git, matrix, spacetime, test.sui, faucet.test.sui, indexer.test.sui, factorio, game, lancache, mc, vpn, serverdocs, update | CNAME | ace.internal.prestonhager.com |
 | crux.lc1.nm.us | CNAME | crux.internal.prestonhager.com |
 | nova.lc1.nm.us | CNAME | nova.internal.prestonhager.com |
 | elara.lc1.nm.us, zenith.lc1.nm.us, mars.lc1.nm.us | CNAME | matching `*.internal.prestonhager.com` |
@@ -134,7 +134,7 @@ Public Cloudflare CNAMEs that target `ip1.lc1.nm.us.prestonhager.com` (98.249.78
 | Public name | LAN target |
 |-------------|------------|
 | cloud, dns, grafana | matching `*.internal.prestonhager.com` A → 192.168.5.5 |
-| ace, ai, factorio, faucet.test.sui, game, indexer.test.sui, jellyfin, lancache, matrix, mc, metrics.wg, panel, prometheus, spacetime, test.panel, test.sui, update, vault, vpn, wg, zitadel, serverdocs | ace.internal.prestonhager.com → 192.168.5.5 |
+| ace, ai, factorio, faucet.test.sui, game, indexer.test.sui, jellyfin, lancache, matrix, mc, metrics.wg, panel, prometheus, spacetime, test.panel, test.sui, update, vault, vpn, wg, serverdocs | ace.internal.prestonhager.com → 192.168.5.5 |
 | crux.lc1.nm.us | crux.internal.prestonhager.com → 192.168.5.6 |
 | nova.lc1.nm.us | nova.internal.prestonhager.com → 192.168.5.7 |
 | mars.lc1.nm.us | mars.internal.prestonhager.com → 192.168.5.15 |
@@ -182,7 +182,7 @@ A public DNS record does not make a site public. Admin surfaces answer only ace 
 
 | Restricted to LAN/tailnet/VPN | Public |
 |---|---|
-| `test.panel`, `wg`, `metrics.wg`, `prometheus`, `serverdocs`, `coolify` (except `/webhooks/*`), `dns` web console, `vault` `/admin`, `matrix` `/_synapse/admin`, `ai`, `phorge`, spacetime management paths | `panel`, `grafana`, `vault`, `cloud`, `zitadel`, `jellyfin`, `matrix`, `update` (GET is read-only), DoH `/dns-query`, `animal-search`, Coolify apps, Wings node hosts |
+| `test.panel`, `wg`, `metrics.wg`, `prometheus`, `keycloak`, `serverdocs`, `coolify` (except `/webhooks/*`), `dns` web console, `vault` `/admin`, `matrix` `/_synapse/admin`, `ai`, `phorge`, spacetime management paths | `panel`, `grafana`, `vault`, `cloud`, `jellyfin`, `matrix`, `update` (GET is read-only), DoH `/dns-query`, `animal-search`, Coolify apps, Wings node hosts |
 
 Because the check is on the connecting address, a LAN or tailnet client should reach ace directly (Technitium answers `ace.internal` → `192.168.5.5`; tailnet clients need Technitium as their DNS server or a route to `192.168.5.0/24`). A tailnet client that resolves the public IP connects from its own public address and gets 403. Public ace vhosts also get HSTS (1 year), `X-Content-Type-Options: nosniff` and a `Referrer-Policy` unless the app sets its own (`securityHeaders` in `lib.nix`).
 
@@ -382,7 +382,7 @@ Enabling **NAT hairpin / NAT loopback** on Astracap would let LAN clients use pu
 
 ## Web console login (SSO via Keycloak)
 
-The DNS web console (`https://dns.prestonhager.com`, LAN/tailnet/VPN only) signs in through Keycloak: realm `homelab`, client `technitium`. `technitium-sync-sso` (`nixos/containers/technitium-sso.nix`) applies the settings through the admin API whenever they change. The client is declared in that module (`homelab.keycloak.clients.technitium`), and its secret is `TECHNITIUM_OIDC_CLIENT_SECRET` in `technitium-oidc-env` (`secrets/containers/technitium.yaml`), the same value the Zitadel app used. The `TECHNITIUM_OIDC_CLIENT_ID` in that file (Zitadel's numeric id) is no longer read. `useKeycloak` at the top of the module switches between Keycloak and the old Zitadel provider.
+The DNS web console (`https://dns.prestonhager.com`, LAN/tailnet/VPN only) signs in through Keycloak: realm `homelab`, client `technitium`. `technitium-sync-sso` (`nixos/containers/technitium-sso.nix`) applies the settings through the admin API whenever they change. The client is declared in that module (`homelab.keycloak.clients.technitium`), and its secret is `TECHNITIUM_OIDC_CLIENT_SECRET` in `technitium-oidc-env` (`secrets/containers/technitium.yaml`). The `TECHNITIUM_OIDC_CLIENT_ID` in that file (a numeric id from the old identity provider, [zitadel-ace.md](./zitadel-ace.md)) is not read; the client ID `technitium` is in Nix.
 
 | Setting | Value |
 |---------|-------|
@@ -393,7 +393,7 @@ The DNS web console (`https://dns.prestonhager.com`, LAN/tailnet/VPN only) signs
 
 Group membership is resynced from the `groups` claim at every login, so removing someone from `technitium_admin` in Keycloak demotes them at their next login. The container gets `--add-host=keycloak.prestonhager.com:192.168.5.5` (`technitium.nix`), because podman copies ace's `/etc/hosts`, which maps the name to 127.0.0.1. Discovery, PAR, token and userinfo go to Caddy, which allows them from the podman bridge. The local `admin` account (password in `/stor/technitium/secrets/admin-password`) is break-glass and is used by the sync units.
 
-**Accounts are linked by `sub` only.** Technitium stores the IdP's `sub` in each SSO account and has no API to change it. A new `sub` therefore means a new account, named after the email. The Zitadel SSO account `prestonh` was relinked to the Keycloak `sub` at the cutover with `scripts/technitium-sso-relink.sh <keycloak-user-id>`. The script backs up `auth.config` (with a sha256), checks the old `sub` occurs exactly once, stops the container, rewrites that length-prefixed record, and starts it again. It waits up to 60 s for 192.168.5.5 to answer and restores the backup if it doesn't. A Technitium 15.6.2 container started on a relinked copy loaded it and saved it back intact. `prestonh` holds no API tokens and no zone or section permissions, only group membership.
+**Accounts are linked by `sub` only.** Technitium stores the IdP's `sub` in each SSO account and has no API to change it. A new `sub` therefore means a new account, named after the email. The SSO account `prestonh` is linked to the Keycloak `sub` of `prestonh`. It holds no API tokens and no zone or section permissions, only group membership.
 
 **Regression test:** `bash tests/sso/run.sh technitium`. It checks that sign-up is refused without `technitium_admin`, that a login with it lands in Administrators and can use the admin API, and that losing the group demotes the account. It also checks that `prestonh` is still the only account for Preston. The test account is deleted afterwards.
 

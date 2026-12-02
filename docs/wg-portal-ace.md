@@ -20,9 +20,7 @@ The config comes from sops (`wg-portal-config`, `secrets/containers/wg-portal-co
 | Account key | `preferred_username` (the Keycloak username) |
 | Admin | Keycloak group `wg-admin` (`admin_group_regex: ^wg-admin$` on the `groups` claim) |
 
-`useKeycloak` at the top of the module switches between Keycloak and the old Zitadel provider.
-
-**Client secret.** The secret is the one the Zitadel provider had. It is still stored in the sops YAML under the provider entry with `id: zitadel`. The rendered config copies it into the Keycloak entry. `wg-portal-keycloak-env` also extracts it into `/run/wg-portal-keycloak/client.env` (`WG_PORTAL_OIDC_CLIENT_SECRET`, root 0600), because `keycloak-realm-sync` needs a `KEY=VALUE` file to set the Keycloak client to the same value.
+**Client secret.** The secret is the `client_secret` of the single OIDC provider entry in the sops YAML (`.auth.oidc[0]`). That entry dates from the old identity provider and still has `id: zitadel` ([zitadel-ace.md](./zitadel-ace.md)); only its secret is read. The rendered config replaces the provider list with the Keycloak entry and copies the secret into it. `wg-portal-keycloak-env` also extracts it into `/run/wg-portal-keycloak/client.env` (`WG_PORTAL_OIDC_CLIENT_SECRET`, root 0600), because `keycloak-realm-sync` needs a `KEY=VALUE` file to set the Keycloak client to the same value.
 
 **Existing accounts.** wg-portal finds the account by its identifier (`preferred_username`). If that account has no authentication for the provider yet, wg-portal adds one, so `prestonh` and `dylanh` keep their accounts, peers and settings. On each login, admin is set from `wg-admin`. Someone who is a wg-portal admin today without `wg-admin` in Keycloak loses admin at their next login.
 

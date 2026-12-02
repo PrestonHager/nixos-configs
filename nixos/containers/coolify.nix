@@ -160,11 +160,9 @@ in
         "--network=${network}"
         "--add-host=host.docker.internal:host-gateway"
         # The host /etc/hosts maps Caddy vhosts to 127.0.0.1, the container's own
-        # loopback; send Zitadel to Caddy on the host so the OIDC token exchange
-        # (server side of "Sign in with Zitadel") can connect.
-        "--add-host=zitadel.prestonhager.com:host-gateway"
-        # Same for Keycloak, the current IdP (discovery, token, userinfo); the
-        # coolify bridge is in Caddy's Keycloak back-channel carve-out.
+        # loopback; send Keycloak to Caddy on the host so the OIDC back-channel
+        # (discovery, token, userinfo) can connect. The coolify bridge is in
+        # Caddy's Keycloak back-channel carve-out.
         "--add-host=keycloak.prestonhager.com:host-gateway"
         # The image stops on SIGQUIT (s6-overlay + php-fpm/nginx graceful); podman's
         # default 10s was not enough and every stop ended in SIGKILL.

@@ -45,27 +45,10 @@ let
 
     install -m 0644 ${keycloakAdminSync} "$panel/app/Listeners/KeycloakAdminSync.php"
     chown pterodactyl:pterodactyl "$panel/app/Listeners/KeycloakAdminSync.php"
-    rm -f "$panel/app/Listeners/ZitadelAdminSync.php"
 
     providers_file=$(find "$panel" -path '*/sociallogin/*SocialAuthController.php' 2>/dev/null | head -1)
     if [ -z "$providers_file" ]; then
       providers_file=$(find "$panel" -name 'SocialAuthController.php' 2>/dev/null | head -1)
-    fi
-    if [ -n "$providers_file" ] && grep -q -i zitadel "$providers_file"; then
-      # Patched for Zitadel before the move to Keycloak: switch those patches.
-      ${pkgs.python3}/bin/python3 - "$providers_file" "${kc.issuer}" "${kc.realm}" <<'PY'
-import re, sys
-path, issuer, realm = sys.argv[1:4]
-text = open(path).read()
-text = text.replace("'zitadel' => \\SocialiteProviders\\Zitadel\\Provider::class", "'keycloak' => \\SocialiteProviders\\Keycloak\\Provider::class")
-text = re.sub(r"\n *'services\.zitadel\.project_id' => env\('ZITADEL_PROJECT_ID'\),", "", text)
-text = re.sub(r"'services\.zitadel\.base_url' => env\('ZITADEL_BASE_URL', '[^']*'\),",
-              "'services.keycloak.base_url' => env('KEYCLOAK_BASE_URL', 'https://keycloak.prestonhager.com'),\n                'services.keycloak.realms' => env('KEYCLOAK_REALM', '" + realm + "'),", text)
-text = text.replace("short_name === 'zitadel'", "short_name === 'keycloak'")
-text = text.replace("syncZitadelAdminRole", "syncSsoAdminRole").replace("zitadel_sso_groups", "sso_groups")
-open(path, 'w').write(text)
-PY
-      chown pterodactyl:pterodactyl "$providers_file"
     fi
     if [ -n "$providers_file" ] && ! grep -q "SocialiteProviders\\\\Keycloak" "$providers_file"; then
       ${pkgs.gnused}/bin/sed -i "/'zoho'/i\\            'keycloak' => \\\\SocialiteProviders\\\\Keycloak\\\\Provider::class," "$providers_file"
@@ -122,9 +105,6 @@ PY
     fi
 
     app_provider="$panel/app/Providers/AppServiceProvider.php"
-    if [ -f "$app_provider" ] && grep -q ZitadelAdminSync "$app_provider"; then
-      ${pkgs.gnused}/bin/sed -i 's/ZitadelAdminSync/KeycloakAdminSync/g' "$app_provider"
-    fi
     if [ -f "$app_provider" ] && ! grep -q KeycloakAdminSync "$app_provider"; then
       if ! grep -q 'use Illuminate\\Support\\Facades\\Event;' "$app_provider"; then
         ${pkgs.gnused}/bin/sed -i '/^namespace Pterodactyl\\Providers;/a use Illuminate\\Support\\Facades\\Event;' "$app_provider"
@@ -151,15 +131,6 @@ PY
     fi
 
     services_file="$panel/config/services.php"
-    if [ -f "$services_file" ] && grep -q "'zitadel' =>" "$services_file"; then
-      ${pkgs.python3}/bin/python3 - "$services_file" <<'PY'
-import re, sys
-path = sys.argv[1]
-text = open(path).read()
-text = re.sub(r"\n    'zitadel' => \[.*?\n    \],\n", "\n", text, count=1, flags=re.S)
-open(path, 'w').write(text)
-PY
-    fi
     if [ -f "$services_file" ] && ! grep -q "'keycloak' =>" "$services_file"; then
       ${pkgs.python3}/bin/python3 - "$services_file" <<'PY'
 import sys
@@ -195,7 +166,6 @@ PY
     # REMOTE_ADDR, so only local callers may set X-Forwarded-*; "*" let any
     # client spoof its IP and scheme.
     set_kv TRUSTED_PROXIES "127.0.0.1,::1,10.88.0.1"
-    ${pkgs.gnused}/bin/sed -i '/^ZITADEL_/d' "$envFile"
     set_kv KEYCLOAK_CLIENT_ID "$PTERODACTYL_OIDC_CLIENT_ID"
     set_kv KEYCLOAK_CLIENT_SECRET "$PTERODACTYL_OIDC_CLIENT_SECRET"
     # socialiteproviders/keycloak builds <base_url>/realms/<realms>/...
@@ -203,7 +173,6 @@ PY
     set_kv KEYCLOAK_REALM "${kc.realm}"
     set_kv KEYCLOAK_REDIRECT_URI "${panelPublicUrl}${ssoCallbackPath}"
 
-    rm -f "$panel/.nix-seed-zitadel-provider.php"
     install -m 0644 ${seedProviderPhp} "$panel/.nix-seed-sso-provider.php"
     chown pterodactyl:pterodactyl "$panel/.nix-seed-sso-provider.php"
     ${pkgs.podman}/bin/podman exec \

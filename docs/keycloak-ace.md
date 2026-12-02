@@ -1,6 +1,6 @@
 # Keycloak on ace
 
-Keycloak is the identity provider for **server logins** (see `docs/sso-login.md`). Zitadel keeps serving the web apps (Grafana, Nextcloud, Jellyfin, ...) until each one moves over.
+Keycloak is the identity provider for **server logins** (see `docs/sso-login.md`) and for every web app on ace (Grafana, Nextcloud, Jellyfin, ...). Each app declares its own client (see below).
 
 | | |
 |---|---|
@@ -101,7 +101,7 @@ Until then the secret is `REPLACE_ME` and the sync skips with a log line.
 
 ### Email
 
-Realm email uses the same iCloud SMTP relay and sender Zitadel used: `smtp.mail.me.com:587` with STARTTLS, login `prestonhager@icloud.com`, from `admin@prestonhager.com`, display name "Homelab". The password is `SMTP_PASSWORD` from the Nextcloud sops env file, as for Zitadel. It covers verify-email, password reset (once enabled in the realm), and admin-triggered emails such as Users → the user → **Credentials → Credential reset**. Test it with Realm settings → Email → **Test connection**, which mails the admin's own address.
+Realm email uses the same iCloud SMTP relay and sender as Nextcloud and Grafana: `smtp.mail.me.com:587` with STARTTLS, login `prestonhager@icloud.com`, from `admin@prestonhager.com`, display name "Homelab". The password is `SMTP_PASSWORD` from the Nextcloud sops env file. It covers verify-email, password reset (once enabled in the realm), and admin-triggered emails such as Users → the user → **Credentials → Credential reset**. Test it with Realm settings → Email → **Test connection**, which mails the admin's own address.
 
 ## Regression tests
 

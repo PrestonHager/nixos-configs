@@ -1,6 +1,6 @@
 <?php
 // Sends Coolify's mail (password resets, invitations, notifications) through
-// the iCloud+ SMTP account that Nextcloud, Grafana and Zitadel already use.
+// the iCloud+ SMTP account that Nextcloud, Grafana and Keycloak already use.
 // The password comes from SMTP_PASSWORD in the nextcloud-environment sops
 // secret, passed with `podman exec --env-file`. Idempotent: only saves what
 // differs.

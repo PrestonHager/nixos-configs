@@ -35,7 +35,7 @@ Renderer port 8081 is pod-internal only (host `8081` is Vaultwarden).
 
 ### Grafana login and admin via Keycloak
 
-Grafana logs in through Keycloak (realm `homelab`, client `grafana`, Generic OAuth). The client is declared in `grafana.nix` (`homelab.keycloak.clients.grafana`) and created by `keycloak-realm-sync`. It is a confidential client (Grafana's server does the code exchange) with PKCE S256. The Zitadel app was public with an empty secret, so the Keycloak secret is a new one: `GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET` in `grafana-keycloak-env` (`secrets/containers/grafana-oauth.yaml`). `useKeycloak` at the top of `grafana.nix` turns the Keycloak settings on.
+Grafana logs in through Keycloak (realm `homelab`, client `grafana`, Generic OAuth). The client is declared in `grafana.nix` (`homelab.keycloak.clients.grafana`) and created by `keycloak-realm-sync`. It is a confidential client (Grafana's server does the code exchange) with PKCE S256. Its secret is `GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET` in `grafana-keycloak-env` (`secrets/containers/grafana-oauth.yaml`).
 
 | Setting | Value |
 |---------|-------|
@@ -46,11 +46,11 @@ Grafana logs in through Keycloak (realm `homelab`, client `grafana`, Generic OAu
 | Account match | `GF_AUTH_OAUTH_ALLOW_INSECURE_EMAIL_LOOKUP=true` |
 | Sign-out | ends the Keycloak session, then returns to `/login` |
 
-All of it except the client secret is in Nix (`keycloakOauthEnv` in `grafana.nix`). `grafana-container-env` drops every `GF_AUTH_GENERIC_OAUTH_*` line from the sops env (`secrets/containers/grafana-oauth.yaml`), so the old Zitadel settings still stored there have no effect. It then appends the secret from `grafana-keycloak-env`; `grafana-oauth-env` otherwise only supplies the renderer token and the alert recipients.
+All of it except the client secret is in Nix (`keycloakOauthEnv` in `grafana.nix`). `grafana-container-env` drops every `GF_AUTH_GENERIC_OAUTH_*` line from the sops env (`secrets/containers/grafana-oauth.yaml`), so the old OAuth settings from the previous identity provider ([zitadel-ace.md](./zitadel-ace.md)) still stored there have no effect. It then appends the secret from `grafana-keycloak-env`; `grafana-oauth-env` otherwise only supplies the renderer token and the alert recipients.
 
 **Admin.** Membership of the Keycloak group `grafana_admin` makes a user Grafana server admin and org Admin; everyone else is org Viewer. Membership is managed in the Keycloak admin console (`docs/keycloak-users.md`). Roles are re-evaluated at every login.
 
-**Existing accounts.** Accounts created through Zitadel have login = email (`preston@hagerfamily.com`, `dylan@hagerfamily.com`, `admin@prestonhager.com`). Their `user_auth` rows hold the Zitadel `sub`, which Keycloak does not share. The email lookup finds the existing account by email, and Grafana then relinks it to the Keycloak `sub`. A Keycloak user's email must therefore match their Grafana email. Keycloak has no self sign-up (admins set emails, and Google only links existing users), which is what makes the email lookup safe here. The old LDAP account `prestonh` (id 2) is left untouched.
+**Existing accounts.** Accounts created through the previous identity provider (Zitadel) have login = email (`preston@hagerfamily.com`, `dylan@hagerfamily.com`, `admin@prestonhager.com`). The email lookup finds an existing account by email, and Grafana links it to the Keycloak `sub` on the first Keycloak login. A Keycloak user's email must therefore match their Grafana email. Keycloak has no self sign-up (admins set emails, and Google only links existing users), which is what makes the email lookup safe here. The old LDAP account `prestonh` (id 2) is left untouched.
 
 **Regression test:** `bash tests/sso/run.sh grafana`. It pre-creates a Grafana account with no IdP link and checks that the login lands on it (matched by email), that `grafana_admin` gives GrafanaAdmin and that losing it demotes to Viewer. It then deletes the test account.
 
@@ -62,7 +62,7 @@ Security detection and incident response: `docs/security-ids-plan.md` — Loki l
 
 ## Email alerting (Grafana Unified Alerting)
 
-Ace sends operational emails through Grafana’s built-in SMTP relay (same iCloud credentials as Nextcloud/Zitadel). Alert rules and notification routing are **file-provisioned** under `nixos/monitoring/grafana/provisioning/alerting/`; recipients come from sops.
+Ace sends operational emails through Grafana’s built-in SMTP relay (same iCloud credentials as Nextcloud and Keycloak). Alert rules and notification routing are **file-provisioned** under `nixos/monitoring/grafana/provisioning/alerting/`; recipients come from sops.
 
 ### What triggers email
 
@@ -89,7 +89,7 @@ Each service has two lags:
 
 ### SMTP
 
-Non-secret SMTP settings are applied in `nixos/containers/grafana.nix`. The iCloud app-specific password is injected at runtime from `SMTP_PASSWORD` in `nextcloud-environment` (shared with Nextcloud and Zitadel).
+Non-secret SMTP settings are applied in `nixos/containers/grafana.nix`. The iCloud app-specific password is injected at runtime from `SMTP_PASSWORD` in `nextcloud-environment` (shared with Nextcloud, Keycloak and Coolify).
 
 | Setting | Value |
 |---------|-------|
@@ -146,7 +146,7 @@ Provisioned rules appear under **Alerting → Alert rules** in folder **Ace Aler
 | **Registry** | `/etc/ace-service-update/registry.json` — enable/disable services and bump rules |
 | **Persistence** | All enabled services use `nix-bump` (or `occ-app` for Nextcloud apps). Image tags live in nix expressions; the next rebuild reproduces the same versions. **Do not** use floating `:latest` `podman-pull` updates — those diverge from nix and are wiped on rebuild. |
 
-Enabled auto-update services (all `nix-bump` unless noted): Grafana, Technitium, Nextcloud, Zitadel, Vaultwarden, Matrix Synapse, Jellyfin, Prometheus, and notify_push (`occ-app`). The Hydrodactyl panel is monitor-only: its release tarball is pinned by hash, which `nix-bump` cannot refresh, so it is bumped by hand and the *Ace manual update available* alert mails when a release is out. Sidecar databases and Redis instances are version-tracked in Grafana dashboards but are **not** alerted and are updated with their parent stack.
+Enabled auto-update services (all `nix-bump` unless noted): Grafana, Technitium, Nextcloud, Vaultwarden, Matrix Synapse, Jellyfin, Prometheus, and notify_push (`occ-app`). The Hydrodactyl panel is monitor-only: its release tarball is pinned by hash, which `nix-bump` cannot refresh, so it is bumped by hand and the *Ace manual update available* alert mails when a release is out. Sidecar databases and Redis instances are version-tracked in Grafana dashboards but are **not** alerted and are updated with their parent stack.
 
 ### Persistence contract
 
@@ -269,7 +269,7 @@ Grafana reads Prometheus at `http://host.containers.internal:9090` (internal; no
 | Port | Used by |
 |------|---------|
 | 53 tcp/udp | DNS from containers and VPN clients |
-| 80, 443 tcp; 443 udp | Caddy vhosts reached from containers via `host-gateway` (Zitadel OIDC, Nextcloud) and from VPN clients |
+| 80, 443 tcp; 443 udp | Caddy vhosts reached from containers via `host-gateway` (Keycloak OIDC, Nextcloud) and from VPN clients |
 | 2020 tcp | Caddy metrics (Prometheus) |
 | 3100 tcp | Loki API (Grafana datasource) |
 | 9100, 9115 tcp | node_exporter, blackbox_exporter (Prometheus) |

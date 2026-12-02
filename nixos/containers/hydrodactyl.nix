@@ -30,24 +30,22 @@ let
   };
 
   # Keycloak client shared by both panels (and the unused oauth2-proxy in
-  # pterodactyl-oauth.nix). The secret is the one the Zitadel app had,
-  # PTERODACTYL_OIDC_CLIENT_SECRET in sops; keycloak-realm-sync sets it.
+  # pterodactyl-oauth.nix). The secret is PTERODACTYL_OIDC_CLIENT_SECRET in
+  # sops; keycloak-realm-sync sets it.
   ssoClientId = "pterodactyl";
 
-  # One-time move of panel SSO links from Zitadel to Keycloak: panel user
-  # email => Keycloak user id (the OIDC sub). A user whose link still holds
-  # a Zitadel id (all digits), or who has no link, gets this one; a link
-  # that already holds a Keycloak id is never touched. Users without an
-  # entry link themselves on first login when their Keycloak email is
-  # verified (sociallogin::allow_connecting). docs/pterodactyl-ace.md
+  # Pre-linked panel SSO accounts: panel user email => Keycloak user id (the
+  # OIDC sub). A user with no link gets this one; an existing link is never
+  # touched. Users without an entry link themselves on first login when their
+  # Keycloak email is verified (sociallogin::allow_connecting).
+  # docs/pterodactyl-ace.md
   ssoLinks = {
-    # Keycloak prestonh (Zitadel 376197075085302069), panel user prestonhager
+    # Keycloak prestonh, panel user prestonhager
     "preston@hagerfamily.com" = "99d63cf6-7775-44d9-b9c9-6be589bea2ae";
   };
 
-  # Keycloak provider row (renamed from the Zitadel one, so existing links
-  # keep their provider_id) + SSO link migration + sociallogin toggles + egg
-  # loader features, all idempotent. Runs inside the panel container.
+  # Keycloak provider row + SSO links + sociallogin toggles + egg loader
+  # features, all idempotent. Runs inside the panel container.
   configurePhp = pkgs.writeText "hydrodactyl-configure.php" ''
     <?php
     require "/var/www/pterodactyl/vendor/autoload.php";
@@ -63,13 +61,6 @@ let
     $id = getenv("PTERODACTYL_OIDC_CLIENT_ID") ?: "";
     $secret = getenv("PTERODACTYL_OIDC_CLIENT_SECRET") ?: "";
     if ($id !== "" && $secret !== "" && $secret !== "REPLACE_ME") {
-      $old = SocialProvider::query()->where("short_name", "zitadel")->first();
-      if ($old && !SocialProvider::query()->where("short_name", "keycloak")->exists()) {
-        $old->short_name = "keycloak";
-        $old->name = "Keycloak";
-        $old->save();
-        echo "provider zitadel renamed to keycloak (id {$old->id})\n";
-      }
       $p = SocialProvider::query()->firstOrNew(["short_name" => "keycloak"]);
       $p->fill(["enabled" => true, "name" => $p->name ?: "Keycloak", "client_id" => $id]);
       try {
@@ -95,8 +86,8 @@ let
           continue;
         }
         $c = SocialConnection::query()->where("user_id", $user->id)->where("provider_id", $p->id)->first();
-        if ($c && !ctype_digit((string) $c->auth_id)) {
-          continue; // already a Keycloak id
+        if ($c) {
+          continue; // already linked
         }
         $taken = SocialConnection::query()->where("provider_id", $p->id)->where("auth_id", $sub)
           ->where("user_id", "<>", $user->id)->exists();
@@ -104,12 +95,10 @@ let
           echo "sso link for {$email}: {$sub} already linked to another user, skipped\n";
           continue;
         }
-        $from = $c ? $c->auth_id : "none";
-        SocialConnection::query()->updateOrCreate(
-          ["user_id" => $user->id, "provider_id" => $p->id],
-          ["auth_id" => $sub, "auth_name" => $c?->auth_name ?: $user->username],
+        SocialConnection::query()->create(
+          ["user_id" => $user->id, "provider_id" => $p->id, "auth_id" => $sub, "auth_name" => $user->username],
         );
-        echo "sso link for {$email} (user {$user->id}): {$from} -> {$sub}\n";
+        echo "sso link for {$email} (user {$user->id}): {$sub}\n";
       }
     }
 
@@ -145,8 +134,6 @@ let
     set_kv APP_LOCALE en-US
     set_kv SSO_ISSUER ${kc.issuer}
     set_kv SSO_ADMIN_GROUP ${adminGroup}
-    # Left over from Zitadel and the Blueprint sociallogin extension.
-    ${pkgs.gnused}/bin/sed -i '/^ZITADEL_/d' "$env"
   '';
 
   configureUnit = { container, after }: {

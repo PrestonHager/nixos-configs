@@ -1,7 +1,7 @@
 {
   // Template for /stor/openclaw/.openclaw/openclaw.json on ace.
   // Apply with: bash scripts/ace-openclaw-config.sh [model]
-  // SSO: Caddy + oauth2-proxy (Zitadel) → trusted-proxy auth. See docs/ace-openclaw-sso.md
+  // SSO: Caddy + oauth2-proxy (Keycloak) → trusted-proxy auth. See docs/ace-openclaw-sso.md
   gateway: {
     mode: "local",
     trustedProxies: ["127.0.0.1"],

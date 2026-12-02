@@ -2,7 +2,7 @@
 
 The game-server panel at https://panel.prestonhager.com (and the test panel at https://test.panel.prestonhager.com) runs **[Hydrodactyl](https://github.com/BlueprintFramework/hydrodactyl)**, a fork of the Pterodactyl panel. Production moved from Pterodactyl + Blueprint on 2026-10-26; see `docs/hydrodactyl-migration-plan.md` in the repo for what changed and why. The game servers themselves run on the [Wings nodes](../pterodactyl-nodes/index.md) (stock Wings 1.13.4, which Hydrodactyl drives unchanged).
 
-Many identifiers still say `pterodactyl` because they predate the move and renaming them would mean migrating data: container and unit names (`pterodactyl`, `pterodactyl-db`, `pterodactyl-redis`, `podman-pterodactyl.service`), the data paths (`/pterodactyl/html`, `/pterodactyl-test/html`), the PHP namespace (`Pterodactyl\`), sops keys (`pterodactyl-env`, `pterodactyl-oauth-env`) and the admin group names (`pterodactyl_admin`, `pterodactyl_test_admin`, Keycloak groups named after the old Zitadel roles).
+Many identifiers still say `pterodactyl` because they predate the move and renaming them would mean migrating data: container and unit names (`pterodactyl`, `pterodactyl-db`, `pterodactyl-redis`, `podman-pterodactyl.service`), the data paths (`/pterodactyl/html`, `/pterodactyl-test/html`), the PHP namespace (`Pterodactyl\`), sops keys (`pterodactyl-env`, `pterodactyl-oauth-env`) and the admin group names (`pterodactyl_admin`, `pterodactyl_test_admin`, Keycloak groups named after the roles of the old identity provider).
 
 ## Service
 
@@ -21,7 +21,7 @@ Many identifiers still say `pterodactyl` because they predate the move and renam
 |---|---|
 | `nixos/containers/hydrodactyl-panel.nix` | Builds the panel: release tarball (pinned version + hash), the addons, Composer `vendor/` and the Vite frontend. Nothing is fetched at runtime |
 | `nixos/containers/hydrodactyl-docker.nix` | The runtime image. On start it syncs code into `/var/www/pterodactyl` (keeping `.env`, `storage/`, `bootstrap/cache`), runs migrations and caches, then php-fpm, the queue worker and the scheduler |
-| `nixos/containers/hydrodactyl.nix` | The flavor switch (`homelab.panel.{prod,test}.flavor = "hydrodactyl"` in `hosts/ace`), `hydrodactyl[-test]-env` (enforces `.env` keys) and `hydrodactyl[-test]-configure` (Keycloak provider row, SSO link migration, egg loader features) and the `pterodactyl` Keycloak client |
+| `nixos/containers/hydrodactyl.nix` | The flavor switch (`homelab.panel.{prod,test}.flavor = "hydrodactyl"` in `hosts/ace`), `hydrodactyl[-test]-env` (enforces `.env` keys) and `hydrodactyl[-test]-configure` (Keycloak provider row, pre-linked SSO accounts, egg loader features) and the `pterodactyl` Keycloak client |
 | `nixos/containers/pterodactyl.nix`, `pterodactyl-test.nix` | The pod, MariaDB, Valkey (password from `pterodactyl-redis-auth`), Caddy site and secrets, shared by both flavors |
 | `nixos/containers/hydrodactyl-test-node.nix` | A throwaway Wings node for the test panel |
 
@@ -30,20 +30,20 @@ Many identifiers still say `pterodactyl` because they predate the move and renam
 - The SSO addon (`plugins/hydrodactyl/app/Addons/Sso`, `OidcClient`) does the OIDC code flow (PKCE, state, nonce) against the Keycloak realm `homelab` (issuer `https://keycloak.prestonhager.com/realms/homelab`, endpoints from its discovery document). Both panels use the confidential client **`pterodactyl`**, declared in `hydrodactyl.nix` (`homelab.keycloak.clients.pterodactyl`) and applied by `keycloak-realm-sync`.
 - Redirect URIs: `https://panel.prestonhager.com/extensions/sociallogin/callback`, `https://test.panel.prestonhager.com/extensions/sociallogin/callback`, and `https://panel.prestonhager.com/oauth2/callback` for the oauth2-proxy in `pterodactyl-oauth.nix` (not imported at the moment).
 - Login page: **Sign in with Keycloak**, which starts at `/extensions/sociallogin/redirect/keycloak`. The callback path is unchanged from the Blueprint era.
-- Secret: `PTERODACTYL_OIDC_CLIENT_SECRET` in sops `pterodactyl-oauth-env` (the value the Zitadel app had; Keycloak is set to it). The client ID `pterodactyl` is in Nix. `hydrodactyl[-test]-configure` writes both into the panel's provider row (`social_providers`, short name `keycloak`).
-- `.env` keys (enforced by `hydrodactyl[-test]-env`): `SSO_ISSUER`, `SSO_ADMIN_GROUP` (`pterodactyl_admin` on production, `pterodactyl_test_admin` on the test panel). Old `ZITADEL_*` keys are removed.
+- Secret: `PTERODACTYL_OIDC_CLIENT_SECRET` in sops `pterodactyl-oauth-env` (`keycloak-realm-sync` sets Keycloak to it). The client ID `pterodactyl` is in Nix. `hydrodactyl[-test]-configure` writes both into the panel's provider row (`social_providers`, short name `keycloak`).
+- `.env` keys (enforced by `hydrodactyl[-test]-env`): `SSO_ISSUER`, `SSO_ADMIN_GROUP` (`pterodactyl_admin` on production, `pterodactyl_test_admin` on the test panel).
 - **Admin rights:** on each login the addon sets `root_admin` from the flat `groups` claim (the client's `groups` scope). Members of the panel's admin group are admins; others are not. A token with no groups claim leaves `root_admin` unchanged. Group membership is managed in the Keycloak admin console (docs/keycloak-users.md).
 - **Accounts:** panel users are linked to an identity in `social_connections` (`auth_id` = the OIDC `sub`, the Keycloak user id). Links are matched by sub, so a username difference (panel `prestonhager`, Keycloak `prestonh`) does not matter. An unknown sub links to the panel user with the same email only when Keycloak says the email is verified; otherwise a new account is created (`sociallogin::allow_register`).
-- **Move from Zitadel (2026-11):** `hydrodactyl[-test]-configure` renamed the `zitadel` provider row to `keycloak` (same id, so links stay attached) and replaced Zitadel subs (all digits) with Keycloak user ids from `ssoLinks` in `hydrodactyl.nix`:
+- **Pre-linked accounts:** `ssoLinks` in `hydrodactyl.nix` maps a panel user's email to a Keycloak user id. `hydrodactyl[-test]-configure` adds that link when the user has none and never changes an existing one:
 
-  | Panel user | Email | Zitadel sub (before) | Keycloak user / sub (after) |
-  |---|---|---|---|
-  | prestonhager (id 1) | preston@hagerfamily.com | 376197075085302069 | prestonh / 99d63cf6-7775-44d9-b9c9-6be589bea2ae |
-  | dylanjdl (id 2) | dylan@hagerfamily.com | (no link) | dylanh: links by verified email on first login |
+  | Panel user | Email | Keycloak user / sub |
+  |---|---|---|
+  | prestonhager (id 1) | preston@hagerfamily.com | prestonh / 99d63cf6-7775-44d9-b9c9-6be589bea2ae (from `ssoLinks`) |
+  | dylanjdl (id 2) | dylan@hagerfamily.com | dylanh: links by verified email on first login |
 
   The other panel users have local logins only. No panel account exists for admin@prestonhager.com.
 - The panel containers reach Keycloak at `https://keycloak.prestonhager.com` (192.168.5.5 through Caddy) for the token and userinfo calls.
-- Regression test: `bash tests/sso/run.sh pterodactyl` (`tests/sso/pterodactyl.test.sh`). It logs in on both panels as `sso-regression`, checks admin with and without the groups, checks the migrated links, and deletes the panel users it created.
+- Regression test: `bash tests/sso/run.sh pterodactyl` (`tests/sso/pterodactyl.test.sh`). It logs in on both panels as `sso-regression`, checks admin with and without the groups, checks the existing accounts' links, and deletes the panel users it created.
 - oauth2-proxy (`pterodactyl-oauth.nix` with `oauth = true` in `nixos/caddy/pterodactyl.nix`) is not deployed. `bash tests/sso/run.sh pterodactyl-oauth2-proxy` builds it from the repo, runs it as a transient unit on 127.0.0.1:4180, and checks the whole login: start, Keycloak, callback, then `/oauth2/auth` returning the email, username and groups that `HeaderAuthentication.php` reads. The email header comes from the `email` claim; before the move it carried the username (`--user-id-claim` is the old name of `--oidc-email-claim`), so header auth would not have matched existing users by email.
 - The Blueprint-era modules (`pterodactyl-sso.nix`, `pterodactyl-test-sso.nix`, listeners `KeycloakAdminSync.php` / `KeycloakTestAdminSync.php`, `seed-sso-provider.php`) are switched to the socialiteproviders Keycloak driver too, but they only run with the `pterodactyl` flavor, which neither panel uses.
 

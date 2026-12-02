@@ -8,7 +8,6 @@ let
   inherit (pterodactylImages) panelUpdateEnvStock version;
   # Host /etc/hosts maps *.prestonhager.com → 127.0.0.1; inside the pod that is
   # loopback, not Caddy on the host. Override so server-side OAuth token calls work.
-  zitadelDomain = "zitadel.prestonhager.com";
   # SSO back-channel (discovery, token, userinfo): the copied host /etc/hosts
   # maps it to 127.0.0.1, the pod itself.
   keycloakDomain = (import ../auth/keycloak-lib.nix).domain;
@@ -149,8 +148,6 @@ in
 
         pod_hosts_ok() {
           $podman pod inspect pterodactyl --format '{{range .InfraConfig.HostAdd}}{{.}} {{end}}' 2>/dev/null \
-            | grep -q "${zitadelDomain}:''${hostGw}" \
-            && $podman pod inspect pterodactyl --format '{{range .InfraConfig.HostAdd}}{{.}} {{end}}' 2>/dev/null \
             | grep -q "${keycloakDomain}:''${hostGw}"
         }
 
@@ -158,7 +155,7 @@ in
           if ! pod_network_ok; then
             echo "pod-pterodactyl: panel cannot reach redis in pod; recreating pod"
           else
-            echo "pod-pterodactyl: missing Zitadel/Keycloak host-gateway mapping; recreating pod"
+            echo "pod-pterodactyl: missing Keycloak host-gateway mapping; recreating pod"
           fi
           $podman pod stop -t 30 pterodactyl || true
           $podman pod rm -f pterodactyl
@@ -168,7 +165,6 @@ in
         # published ports ahead of nixos-fw, so 0.0.0.0 exposed raw FastCGI to the LAN.
         $podman pod exists pterodactyl || \
         $podman pod create -p 127.0.0.1:9001:9000 \
-          --add-host=${zitadelDomain}:''${hostGw} \
           --add-host=${keycloakDomain}:''${hostGw} \
           --add-host=host.containers.internal:host-gateway \
           --memory 8G --cpus 0 pterodactyl

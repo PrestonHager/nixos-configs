@@ -5,12 +5,11 @@
 # below, synced by keycloak-realm-sync, with Coolify's generic OIDC callback
 # https://coolify.prestonhager.com/auth/oidc/callback. Its secret is
 # KEYCLOAK_CLIENT_SECRET in nix-secrets secrets/containers/coolify.yaml,
-# coolify-keycloak-env (the value Coolify's Zitadel app used, renamed).
+# coolify-keycloak-env.
 # Who may use Coolify is the Keycloak groups coolify_admin / coolify_member.
 #
 # coolify-keycloak-oauth     writes the client into Coolify's oauth_settings
-#                            (provider "oidc", self-registration off) and
-#                            retires the Zitadel provider and its identity links.
+#                            (provider "oidc", self-registration off).
 # coolify-instance-settings  keeps auto-update, self-registration and DNS
 #                            validation off and the unusable built-in
 #                            localhost server (id 0) force-disabled.

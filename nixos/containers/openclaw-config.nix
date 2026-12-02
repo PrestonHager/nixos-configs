@@ -1,4 +1,4 @@
-# Ensure OpenClaw gateway uses trusted-proxy auth for Zitadel SSO (see docs/ace-openclaw-sso.md).
+# Ensure OpenClaw gateway uses trusted-proxy auth for Keycloak SSO (see docs/ace-openclaw-sso.md).
 # Runs before openclaw-gateway on every boot/rebuild so token mode cannot persist after manual drift.
 { config, pkgs, lib, ... }:
 
@@ -33,7 +33,7 @@ let
 in
 lib.mkIf config.services.aceK80.enableOpenClaw {
   systemd.services.openclaw-trusted-proxy-config = {
-    description = "Apply OpenClaw trusted-proxy auth for Zitadel SSO";
+    description = "Apply OpenClaw trusted-proxy auth for Keycloak SSO";
     wantedBy = [ "multi-user.target" ];
     before = [ "openclaw-gateway.service" ];
     after = [ "network-online.target" ];

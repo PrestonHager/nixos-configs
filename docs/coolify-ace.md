@@ -84,7 +84,7 @@ Everything an app in Coolify needs from outside (DNS, TLS, proxying, port forwar
 Caddy always prefers the most specific site, so the catch-alls only see hostnames that none of ace's own services claim. Before Caddy issues an on-demand certificate it asks `coolify-edge-ask` (`127.0.0.1:9180/ask?domain=…`), which says yes only when an application, preview or service of the Root Team (`COOLIFY_EDGE_TEAM_IDS`) uses that hostname, it is inside `COOLIFY_EDGE_ZONES` (`prestonhager.com`), **and** it is not reserved:
 
 - `COOLIFY_EDGE_DENY_HOSTS`: every hostname ace's own Caddy serves (generated from `services.caddy.virtualHosts`), and the zone apex;
-- `COOLIFY_EDGE_DENY_LABELS`: any name with a sensitive label below the zone, such as `login`, `sso`, `auth`, `admin`, `vault`, `mail`, `www`, `zitadel`, `panel`, `cloud`, `grafana`, `coolify`, `dns`, `wg` or `prometheus` (full list in `coolify-edge.nix`), so `admin.group5.prestonhager.com` is refused too.
+- `COOLIFY_EDGE_DENY_LABELS`: any name with a sensitive label below the zone, such as `login`, `sso`, `auth`, `admin`, `vault`, `mail`, `www`, `keycloak`, `panel`, `cloud`, `grafana`, `coolify`, `dns`, `wg` or `prometheus` (full list in `coolify-edge.nix`), so `admin.group5.prestonhager.com` is refused too.
 
 Refused names also get no DNS records. The ask endpoint remembers unknown names for 30 seconds and re-reads Coolify's database at most every 5 seconds on a miss, so a flood of random SNI names cannot run a database query per request. Any other name fails the TLS handshake, so stray SNI never reaches Let's Encrypt. Certificates use the same Cloudflare DNS-01 token as everything else, so only names in Cloudflare zones that token can edit work.
 
@@ -125,7 +125,7 @@ To see what the job would do without touching the router: `systemctl cat coolify
 
 ## Email
 
-Coolify sends mail (password resets, invitations, deployment and server notifications) through the iCloud+ SMTP account that Nextcloud, Grafana and Zitadel use: `smtp.mail.me.com:587`, STARTTLS, user `prestonhager@icloud.com`, from `Coolify <admin@prestonhager.com>`. `coolify-email-settings.service` (`nixos/containers/coolify/email-settings.php`) writes this into Coolify's instance settings on every boot and switch, with the password taken from `SMTP_PASSWORD` in the `nextcloud-environment` secret, and sets the Root Team's email notifications to use the instance settings. Changing it in the UI is undone on the next run.
+Coolify sends mail (password resets, invitations, deployment and server notifications) through the iCloud+ SMTP account that Nextcloud, Grafana and Keycloak use: `smtp.mail.me.com:587`, STARTTLS, user `prestonhager@icloud.com`, from `Coolify <admin@prestonhager.com>`. `coolify-email-settings.service` (`nixos/containers/coolify/email-settings.php`) writes this into Coolify's instance settings on every boot and switch, with the password taken from `SMTP_PASSWORD` in the `nextcloud-environment` secret, and sets the Root Team's email notifications to use the instance settings. Changing it in the UI is undone on the next run.
 
 Which events mail out is chosen in Coolify → **Notifications** → **Email**; recipients are the team's members. Test with **Send Test Email** on that page.
 
@@ -134,7 +134,7 @@ Which events mail out is chosen in Coolify → **Notifications** → **Email**; 
 Login is through Keycloak (**Keycloak** button on the login page): Coolify's generic OIDC provider against the `homelab` realm (`https://keycloak.prestonhager.com/realms/homelab`, client `coolify`, PKCE S256). Everything is in `nixos/containers/coolify-sso.nix`:
 
 - `homelab.keycloak.clients.coolify` declares the client (callback `https://coolify.prestonhager.com/auth/oidc/callback`). Its secret is `KEYCLOAK_CLIENT_SECRET` in `coolify-keycloak-env` (`secrets/containers/coolify.yaml`); `keycloak-realm-sync` sets Keycloak to that value.
-- `coolify-keycloak-oauth` (`coolify/oauth-setting.php`, every boot and switch) writes the client into Coolify's OAuth settings with *allow registration* off, and keeps the old Zitadel provider disabled.
+- `coolify-keycloak-oauth` (`coolify/oauth-setting.php`, every boot and switch) writes the client into Coolify's OAuth settings with *allow registration* off.
 - `coolify-keycloak-roles.timer` (every 5 minutes; `coolify/keycloak-role-sync.mjs` + `coolify/apply-roles.php`) reads the Keycloak groups through the admin API as the `homelab-config` service account and applies them to the Root Team:
 
 | Keycloak group | Coolify |
@@ -152,8 +152,6 @@ To add someone:
 3. Within 5 minutes the sync creates their account with the matching role (`systemctl start coolify-keycloak-roles` on ace does it now). They sign in at https://coolify.prestonhager.com (from the LAN, tailnet or VPN) with **Keycloak**.
 
 To remove someone, take them out of the group. The next sync removes them from the Root Team. Their Coolify account and OIDC link stay, so they can still sign in, but they only see a personal team. Delete the account in **Settings → Users** to lock them out completely. The original owner account (preston@hagerfamily.com, user 0) is never changed by the sync.
-
-**Zitadel migration (2026-11-04):** before the switch Coolify had one account, preston@hagerfamily.com (user 0, Root Team owner), linked to Zitadel. `coolify-keycloak-oauth` dropped the Zitadel identity links, because Coolify allows only one OAuth identity per account. The account, its teams and its role are unchanged; it links to Keycloak (prestonh, same verified email) on its first Keycloak login.
 
 **Regression test:** `bash tests/sso/run.sh coolify` on ace. It puts `sso-regression` in the groups one by one, runs the sync, and logs in. It checks that login is refused with no group and lands on the dashboard as member, then checks admin, removal, and that the owner is untouched. It deletes the test account afterwards.
 

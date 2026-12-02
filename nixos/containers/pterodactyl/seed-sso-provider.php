@@ -17,10 +17,6 @@ $bp = app(\Pterodactyl\BlueprintFramework\Libraries\ExtensionLibrary\Admin\Bluep
 $bp->dbSet('sociallogin', 'allow_register', '1');
 $bp->dbSet('sociallogin', 'allow_connecting', '1');
 
-// Rename a Zitadel row from before the move to Keycloak, so existing social
-// links keep their provider id.
-\Pterodactyl\Models\SocialProvider::where('short_name', 'zitadel')
-    ->update(['short_name' => 'keycloak', 'name' => 'Keycloak']);
 
 \Pterodactyl\Models\SocialProvider::updateOrCreate(
     ['short_name' => 'keycloak'],

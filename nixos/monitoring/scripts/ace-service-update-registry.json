@@ -38,20 +38,6 @@
       "Review https://docs.nextcloud.com/server/stable/admin_manual/release_notes/ and back up data before approving."
     ]
   },
-  "zitadel": {
-    "enabled": true,
-    "strategy": "nix-bump",
-    "nixFile": "nixos/containers/zitadel.nix",
-    "bumpRules": [
-      { "match": "image = \"ghcr.io/zitadel/zitadel:v", "suffix": "\"", "prefix": "" },
-      { "match": "image = \"ghcr.io/zitadel/zitadel-login:v", "suffix": "\"", "prefix": "" }
-    ],
-    "postUpgradeUnits": ["podman-zitadel.service", "podman-zitadel-login.service"],
-    "majorWarnings": [
-      "Major Zitadel upgrades may require identity provider or login UI changes.",
-      "SSO for Grafana, Nextcloud, and Pterodactyl could be affected during migration."
-    ]
-  },
   "vaultwarden": {
     "enabled": true,
     "strategy": "nix-bump",

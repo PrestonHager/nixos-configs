@@ -39,9 +39,6 @@ let
   oidcDiscoveryUri = "${kc.issuer}/.well-known/openid-configuration";
   oidcRedirectUri = "${nextcloudPublicUrl}/apps/user_oidc/code";
   oidcScopes = "openid profile email";
-  # Provider used before Keycloak; deleted by nextcloud-oidc-config. Deleting
-  # a provider leaves its accounts: they are found again by uid.
-  oidcOldProviderId = "zitadel";
   nextcloudApacheHsts = pkgs.writeText "nextcloud-hsts.conf" ''
     <IfModule mod_headers.c>
       Header always set Strict-Transport-Security "max-age=15552000; includeSubDomains"
@@ -496,17 +493,13 @@ EOF
       --group-whitelist-regex='/^admin$/' \
       --unique-uid=0
 
-    if occ user_oidc:provider "${oidcOldProviderId}" >/dev/null 2>&1; then
-      occ user_oidc:provider:delete "${oidcOldProviderId}" --force
-    fi
-
     echo "nextcloud-oidc-config: configured provider ${oidcProviderId} (redirect ${oidcRedirectUri})"
   '';
 
 in
 {
-  # Keycloak client for user_oidc. The secret is the one Zitadel's Nextcloud
-  # app had (KEYCLOAK_CLIENT_SECRET in nextcloud-oidc-env).
+  # Keycloak client for user_oidc. The secret is KEYCLOAK_CLIENT_SECRET in
+  # nextcloud-oidc-env.
   homelab.keycloak = {
     clients.${oidcClientId} = {
       name = "Nextcloud";

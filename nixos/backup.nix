@@ -24,7 +24,7 @@ let
     "pterodactyl-db"
     "pterodactyl-test-db"
   ];
-  postgresContainers = [ "coolify-db" "matrix-db" "zitadel-db" "keycloak-db" ];
+  postgresContainers = [ "coolify-db" "matrix-db" "keycloak-db" ];
 
   dumpScript = pkgs.writeShellScript "homelab-db-dumps" ''
     set -uo pipefail
@@ -160,7 +160,6 @@ in
       "/mw/html/LocalSettings.php"
       "/jf/config"               # Jellyfin config and metadata DB
       "/stor/coolify/app"        # Coolify SSH keys and app storage
-      "/zitadel/login-client"    # Zitadel login-client key
       "/pterodactyl/secrets"
       "/stor/technitium"         # DNS server config and zones
       "/var/lib/homebridge"      # HomeKit pairings + config.json (re-pairing otherwise)

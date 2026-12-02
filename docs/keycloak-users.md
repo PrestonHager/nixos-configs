@@ -172,6 +172,18 @@ Users click **Google** on the Keycloak sign-in page. Keycloak then:
 
 Setup and secret rotation are in `docs/keycloak-ace.md` ("Sign in with Google").
 
-## Not covered by Keycloak yet
+## Web apps
 
-The web apps (Grafana, Nextcloud, Jellyfin, Pterodactyl panel, Matrix, Vaultwarden) still sign in through **Zitadel**. Access to those is granted there, as described in `docs/zitadel-ace.md`, until each app moves to Keycloak.
+The web apps on ace sign in through the same `homelab` realm. Roles in them are Keycloak groups, joined the same way (Groups tab → **Join group**). Each app's doc has the details.
+
+| They need | Group |
+|---|---|
+| Grafana admin | `grafana_admin` |
+| Nextcloud admin | `nextcloud_admin` |
+| Jellyfin login / admin | `jellyfin_user` / `jellyfin_admin` |
+| Matrix admin | `matrix_admin` |
+| Panel root admin | `pterodactyl_admin` (production), `pterodactyl_test_admin` (test panel) |
+| Coolify | `coolify_admin` / `coolify_member` |
+| DNS console admin | `technitium_admin` |
+| WG Portal admin | `wg-admin` |
+| Homebridge | `homebridge_admin` |

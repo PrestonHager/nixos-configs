@@ -1,6 +1,6 @@
 # ai.prestonhager.com — OpenClaw gateway + optional Ollama API (K80 stack).
 # LAN-only: shared lanOnly guard (nixos/caddy/lib.nix: LAN, tailnet, WireGuard).
-# Zitadel SSO: Caddy → oauth2-proxy (reverse proxy) → OpenClaw trusted-proxy auth.
+# Keycloak SSO: Caddy → oauth2-proxy (reverse proxy) → OpenClaw trusted-proxy auth.
 # oauth2-proxy must sit in front of OpenClaw (not forward_auth only) so WebSocket
 # upgrades receive X-Forwarded-Email. /ollama keeps forward_auth (HTTP API only).
 # See docs/ace-openclaw-sso.md

@@ -27,7 +27,6 @@
     #./sui.nix
     ./vaultwarden.nix
     ./wg-portal.nix
-    ./zitadel.nix
     ./keycloak.nix
     ./serverdocs.nix
     ./homepage.nix

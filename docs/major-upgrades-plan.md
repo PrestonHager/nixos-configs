@@ -8,7 +8,7 @@ Plan for the major-version upgrades that the [2026-10-24 review](./config-review
 |---|---|---|---|---|---|
 | 1 | Jellyfin | 10.11.11 | **12.4** with the MaxRink SSO plugin fork 6.1.0.0 (staging test passed 2026-11-04) | **High:** 10.11 has had no release since 2026-06-06 and is internet-facing | Next free evening, after a staging test |
 | 2 | MediaWiki | 1.45.6 | **1.47 LTS** (skip 1.46) | **Deadline:** 1.45 ends December 2026 | After the 2026-11-03 Loftia launch, once 1.47.0 is out (due November 2026) |
-| 3 | Postgres (Matrix, Zitadel) | 16.15 | **17** | Low: 16 is supported to 2028-11 | Any quiet hour in the next six months |
+| 3 | Postgres (Matrix; Zitadel dropped, retired) | 16.15 | **17** | Low: 16 is supported to 2028-11 | Any quiet hour in the next six months |
 | 4 | Node (animal-search) | — | — | Not on ace any more: the app moved to Coolify on 2026-10-25 and its image is built upstream | — |
 | 5 | Valkey (Hydrodactyl, MediaWiki, test panel) | 8.1.10 | **9.1** | Low: 8.1 still gets fixes | With the next panel maintenance |
 | — | MariaDB (all six) | 11.4 / 12.3 LTS | **Stay on LTS**; optionally consolidate 11.4 → 12.3 | None | Optional |
@@ -121,6 +121,8 @@ MediaWiki supports upgrading straight from 1.39 or newer, so 1.45 → 1.47 is on
 ---
 
 ## 3. Postgres 16 → 17 (Matrix, Zitadel)
+
+> **Zitadel part dropped.** Zitadel has since been retired and removed from the config ([zitadel-ace.md](./zitadel-ace.md)), so there is no `zitadel-db` to upgrade. Only the Matrix half of this plan still applies: skip every Zitadel step and command below. The rehearsal notes are kept as a record.
 
 **Why 17, not 18.** Synapse's CI tests Postgres 14 and 17. Zitadel documents 14–18. 17 is the newest version both test, and it is supported to 2029-11. Nextcloud is not involved (it uses MariaDB).
 

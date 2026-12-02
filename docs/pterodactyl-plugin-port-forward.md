@@ -42,7 +42,7 @@ Blueprint does **not** add a top-level “Blueprint” sidebar item for custom e
 | **Admin → Extensions → Port Forward** | NAT automation settings |
 | **Admin → Servers → View server** | **DNS** and **Network / NAT** tabs (when extensions enabled) |
 
-Requires **root admin** (`root_admin=1`). SSO users need Zitadel role `pterodactyl_admin`.
+Requires **root admin** (`root_admin=1`). SSO users need Keycloak group `pterodactyl_admin`.
 
 See **[Usage guide](./pterodactyl-extensions-user-guide.md)** for step-by-step instructions (prerequisites, dry-run vs live NAT, server workflow, troubleshooting).
 

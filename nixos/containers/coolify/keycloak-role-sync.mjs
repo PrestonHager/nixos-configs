@@ -3,10 +3,9 @@
 // Run by coolify-keycloak-roles.service (nixos/containers/coolify-sso.nix) as
 // root on ace, with the homelab-config service account (client credentials,
 // realm-admin of homelab only).
-// Disabled users and users without an email are left out, like inactive
-// Zitadel grants were. Any failure (timeout, HTTP error, missing group,
-// unexpected response) exits non-zero so apply-roles.php never runs on a
-// partial or empty result.
+// Disabled users and users without an email are left out. Any failure
+// (timeout, HTTP error, missing group, unexpected response) exits non-zero
+// so apply-roles.php never runs on a partial or empty result.
 import fs from 'node:fs';
 
 const KC_URL = process.env.KEYCLOAK_URL || 'https://keycloak.prestonhager.com';

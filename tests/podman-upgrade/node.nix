@@ -7,7 +7,7 @@ let
   tbox = { image = "localhost/tbox:1"; imageFile = images.tbox; };
   postgres = { image = "docker.io/library/postgres:16-alpine"; imageFile = images.postgres; };
 
-  # Same shape as zitadel.nix / grafana.nix: recreate the pod when HostAdd drifts.
+  # Same shape as grafana.nix: recreate the pod when HostAdd drifts.
   podUnit = { name, members, script }: {
     description = "Pod ${name}";
     wantedBy = [ "multi-user.target" ];
@@ -76,7 +76,7 @@ in
   systemd.services.host-9100 = hostHttpd 9100; # allowed on podman0 (node_exporter)
   systemd.services.host-9999 = hostHttpd 9999; # not allowed on podman0
 
-  # --- zitadel.nix pattern: pod + postgres + app, dependsOn, healthchecks ---
+  # --- keycloak.nix pattern: pod + postgres + app, dependsOn, healthchecks ---
   systemd.services.pod-zt = podUnit {
     name = "zt";
     members = [ "zt-db" "zt-app" ];

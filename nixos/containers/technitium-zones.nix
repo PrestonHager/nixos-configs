@@ -57,7 +57,6 @@ let
         "vault"
         "wg"
         "metrics.wg"
-        "zitadel"
         "keycloak"
         "git"
         "matrix"

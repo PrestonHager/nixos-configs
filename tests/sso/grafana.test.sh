@@ -1,6 +1,6 @@
 # Grafana (Generic OAuth, Keycloak client `grafana`): login through Keycloak,
 # an existing Grafana account is matched by email (not by the IdP `sub`, which
-# changed with the move off Zitadel), and GrafanaAdmin follows the
+# changed with the move to Keycloak), and GrafanaAdmin follows the
 # grafana_admin group. The test user's Grafana account is deleted at the end.
 
 GF_URL=https://grafana.prestonhager.com
@@ -38,7 +38,7 @@ gf_old=$(gf_lookup_id)
 [ -n "$gf_old" ] && gf_admin DELETE "/api/admin/users/$gf_old" >/dev/null
 
 # An existing account with no link to the new IdP, like prestonh's after the
-# move (old Zitadel sub in user_auth, Keycloak sub unknown).
+# move (old IdP sub in user_auth, Keycloak sub unknown).
 gf_pre_id=$(gf_admin POST /api/admin/users \
   "{\"name\":\"SSO Regression\",\"email\":\"$GF_LOGIN\",\"login\":\"$GF_LOGIN\",\"password\":\"$(head -c 24 /dev/urandom | base64 | tr -dc A-Za-z0-9)\"}" \
   | jq -r '.id // empty')

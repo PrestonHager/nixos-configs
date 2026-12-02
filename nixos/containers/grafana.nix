@@ -18,14 +18,11 @@ let
   rendererRuntimeEnv = "/run/grafana/renderer.env";
   grafanaAlertingDir = "/run/grafana/provisioning/alerting";
   # OIDC login through Keycloak (client `grafana`, docs/monitoring-ace.md).
-  # false keeps the old Zitadel login; flip only once keycloak-realm-sync has
-  # created the client.
-  useKeycloak = true;
   kcIssuer = "https://keycloak.prestonhager.com/realms/homelab";
   kcOidc = "${kcIssuer}/protocol/openid-connect";
   # Host /etc/hosts maps *.prestonhager.com → 127.0.0.1; inside the container that is
   # loopback, not Caddy on the host. Override so server-side OAuth token/userinfo calls work.
-  idpDomain = if useKeycloak then "keycloak.prestonhager.com" else "zitadel.prestonhager.com";
+  idpDomain = "keycloak.prestonhager.com";
   # All of the OAuth settings live here; the client is public with PKCE.
   keycloakOauthEnv = {
     GF_AUTH_GENERIC_OAUTH_ENABLED = "true";
@@ -37,9 +34,9 @@ let
     GF_AUTH_GENERIC_OAUTH_API_URL = "${kcOidc}/userinfo";
     GF_AUTH_GENERIC_OAUTH_USE_PKCE = "true";
     GF_AUTH_GENERIC_OAUTH_ALLOW_SIGN_UP = "true";
-    # Existing accounts have login = email (that is how Zitadel logins were
-    # created). Keep it, and find them by email: the Keycloak `sub` differs
-    # from the Zitadel one stored in user_auth. Keycloak emails are set by
+    # Existing accounts have login = email (how logins from the previous
+    # identity provider were created). Keep it, and find them by email: the
+    # Keycloak `sub` differs from the old one stored in user_auth. Keycloak emails are set by
     # admins (no self sign-up), so the email lookup is safe here.
     GF_AUTH_GENERIC_OAUTH_LOGIN_ATTRIBUTE_PATH = "email";
     GF_AUTH_GENERIC_OAUTH_EMAIL_ATTRIBUTE_PATH = "email";
@@ -70,18 +67,15 @@ let
     fi
     grep -v '^GF_SMTP_' "${grafanaRuntimeEnv}" > "${grafanaRuntimeEnv}.tmp" || true
     mv "${grafanaRuntimeEnv}.tmp" "${grafanaRuntimeEnv}"
-    ${lib.optionalString useKeycloak ''
-      # The sops env still carries the old Zitadel OAuth settings (and its empty
-      # client secret: that app was public); keycloakOauthEnv replaces them and
-      # the Keycloak client secret comes from grafana-keycloak-env.
-      grep -v '^GF_AUTH_GENERIC_OAUTH_' "${grafanaRuntimeEnv}" > "${grafanaRuntimeEnv}.tmp" || true
-      grep '^GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET=.' "${config.sops.secrets."grafana-keycloak-env".path}" \
-        >> "${grafanaRuntimeEnv}.tmp" || {
-        echo "grafana-container-env: GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET missing from grafana-keycloak-env" >&2
-        exit 1
-      }
-      mv "${grafanaRuntimeEnv}.tmp" "${grafanaRuntimeEnv}"
-    ''}
+    # keycloakOauthEnv holds the OAuth settings: drop any left in the sops env
+    # and take the Keycloak client secret from grafana-keycloak-env.
+    grep -v '^GF_AUTH_GENERIC_OAUTH_' "${grafanaRuntimeEnv}" > "${grafanaRuntimeEnv}.tmp" || true
+    grep '^GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET=.' "${config.sops.secrets."grafana-keycloak-env".path}" \
+      >> "${grafanaRuntimeEnv}.tmp" || {
+      echo "grafana-container-env: GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET missing from grafana-keycloak-env" >&2
+      exit 1
+    }
+    mv "${grafanaRuntimeEnv}.tmp" "${grafanaRuntimeEnv}"
     {
       printf '%s\n' 'GF_SMTP_ENABLED=true'
       printf '%s\n' 'GF_SMTP_HOST=smtp.mail.me.com:587'
@@ -120,8 +114,7 @@ EOF
   '';
 in {
   # Keycloak client: confidential (Grafana's server does the code exchange),
-  # plus PKCE. The Zitadel app was public and had no secret to reuse, so the
-  # secret is a new one in grafana-keycloak-env.
+  # plus PKCE. The secret is in grafana-keycloak-env.
   homelab.keycloak.clients.grafana = {
     name = "Grafana";
     redirectUris = [ "https://grafana.prestonhager.com/login/generic_oauth" ];
@@ -282,8 +275,8 @@ in {
       GF_SERVER_ROOT_URL = "https://grafana.prestonhager.com/";
       GF_SERVER_ENFORCE_DOMAIN = "true";
       GF_SERVER_ENABLE_GZIP = "true";
-      # SMTP password (and, until useKeycloak, the Zitadel OAuth settings) come
-      # from the runtime env file; Keycloak OAuth from keycloakOauthEnv below.
+      # SMTP password and the OAuth client secret come from the runtime env
+      # file; the rest of the Keycloak OAuth settings from keycloakOauthEnv below.
       GF_AUTH_LDAP_ENABLED = "false";
       GF_AUTH_DISABLE_LOGIN_FORM = "false";
       # Default org role for new OAuth users when role_attribute_path does not match.
@@ -294,7 +287,7 @@ in {
       GF_RENDERING_CALLBACK_URL = "http://127.0.0.1:3000/";
       GF_RENDERING_TIMEOUT = "30";
       GF_UNIFIED_ALERTING_ENABLED = "true";
-    } // lib.optionalAttrs useKeycloak keycloakOauthEnv;
+    } // keycloakOauthEnv;
 
     volumes = [
       "/etc/passwd:/etc/passwd:ro"

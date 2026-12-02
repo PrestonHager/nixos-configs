@@ -1,9 +1,8 @@
 <?php
 // Enables Coolify's "Sign in with Keycloak" (Coolify's generic OIDC provider,
-// realm homelab) and retires the Zitadel provider. The client secret comes
-// from the coolify-keycloak-env sops secret, passed with `podman exec
-// --env-file`; the client itself is homelab.keycloak.clients.coolify.
-use App\Models\OauthIdentity;
+// realm homelab). The client secret comes from the coolify-keycloak-env sops
+// secret, passed with `podman exec --env-file`; the client itself is
+// homelab.keycloak.clients.coolify.
 use App\Models\OauthSetting;
 
 $secret = getenv('KEYCLOAK_CLIENT_SECRET');
@@ -29,18 +28,5 @@ $setting->fill([
     'require_email_verified' => true,
 ]);
 $setting->save();
-
-// Zitadel is being retired. Coolify links at most one OAuth identity per
-// account, so the old Zitadel identities must go for existing accounts to
-// link their Keycloak login (by verified email). The accounts stay.
-$zitadel = OauthSetting::firstWhere('provider', 'zitadel');
-if ($zitadel?->enabled) {
-    $zitadel->update(['enabled' => false]);
-    echo 'zitadel oauth disabled' . PHP_EOL;
-}
-$dropped = OauthIdentity::where('provider', 'zitadel')->delete();
-if ($dropped) {
-    echo "dropped {$dropped} zitadel identity link(s)" . PHP_EOL;
-}
 
 echo 'keycloak oidc enabled=' . var_export($setting->couldBeEnabled() && $setting->enabled, true) . PHP_EOL;

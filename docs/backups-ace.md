@@ -18,13 +18,13 @@ Before each snapshot, `homelab-db-dumps` writes to `/stor/backup/dumps/`:
 |---|---|
 | `mediawiki-db`, `pterodactyl-db`, `pterodactyl-test-db` | `mariadb-dump` as root of the application databases plus accounts (`--system=users --insert-ignore`; accounts are skipped on any instance where that option fails). Not `--all-databases`: see [Restore tests](#restore-tests) |
 | `nextcloud-db` | `mariadb-dump --databases nextcloud` with the credentials from Nextcloud's `config.php` (the env passwords no longer match) |
-| `coolify-db`, `matrix-db`, `zitadel-db` | `pg_dumpall` |
+| `coolify-db`, `matrix-db`, `keycloak-db` | `pg_dumpall` |
 | `vaultwarden.sqlite3` | SQLite online `.backup` (consistent while running) |
 | `homelab-dashboard.sqlite` | SQLite online `.backup` of `/var/lib/homelab-dashboard/dashboard.sqlite` (skipped until it exists) |
 
 A failed dump fails the whole run, so stale dumps are never snapshotted silently.
 
-Files: the dumps, `/vw-data` (minus the live DB and icon cache), `/stor/nextcloud/data`, `/mw/images`, `/mw/html/LocalSettings.php`, `/jf/config`, `/stor/coolify/app`, `/zitadel/login-client`, `/pterodactyl/secrets`, `/stor/technitium`. The NixOS configuration itself lives in git.
+Files: the dumps, `/vw-data` (minus the live DB and icon cache), `/stor/nextcloud/data`, `/mw/images`, `/mw/html/LocalSettings.php`, `/jf/config`, `/stor/coolify/app`, `/pterodactyl/secrets`, `/stor/technitium`. The NixOS configuration itself lives in git.
 
 ## Using the repository
 

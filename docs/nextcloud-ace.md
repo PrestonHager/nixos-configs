@@ -79,9 +79,9 @@ Nextcloud logs in through Keycloak (`https://keycloak.prestonhager.com`, realm `
 
 ### Account identity
 
-`user_oidc` provider `keycloak` maps the uid from `preferred_username` with **unique-uid off** (no provider prefix, no hash). A Keycloak user therefore lands on the Nextcloud account with the same name: Keycloak `prestonh` → Nextcloud `prestonh`, `dylanh` → `dylanh`. The Zitadel provider used the same mapping, so the switch kept every account and its files.
+`user_oidc` provider `keycloak` maps the uid from `preferred_username` with **unique-uid off** (no provider prefix, no hash). A Keycloak user therefore lands on the Nextcloud account with the same name: Keycloak `prestonh` → Nextcloud `prestonh`, `dylanh` → `dylanh`.
 
-`oc_user_oidc` links a uid to `(provider_id, sub)`. Rows written before that link existed (prestonh, dylanh) have it NULL; `user_oidc` backfills it on the next login, under whichever provider is used. A user already linked to an old provider is still found by uid, so deleting the old `zitadel` provider (which `nextcloud-oidc-config` does) leaves accounts alone.
+`oc_user_oidc` links a uid to `(provider_id, sub)`. Rows written before that link existed (prestonh, dylanh) have it NULL; `user_oidc` backfills it on the next login, under whichever provider is used. A user still linked under an older provider id is found by uid, so such rows do no harm.
 
 Never rename a Keycloak username that has a Nextcloud account, and never set `--unique-uid=1` or `provider-based-id`: either gives the user a new, empty account. Keycloak usernames must not collide with local accounts (`nextcloud-admin`).
 
@@ -153,7 +153,6 @@ On deploy, `nextcloud-oidc-config.service`:
 
 - Installs and enables the `user_oidc` app
 - Configures provider `keycloak` (discovery, scopes `openid profile email`, uid from `preferred_username` with unique-uid off, group provisioning for the `admin` group)
-- Deletes the old `zitadel` provider if it is still there (accounts stay)
 - Sets login button label **Sign in with Keycloak**
 - Keeps local login enabled (`allow_multiple_user_backends`)
 

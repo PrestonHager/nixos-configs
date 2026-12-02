@@ -20,7 +20,7 @@ Keycloak realm `homelab` ([keycloak-ace.md](./keycloak-ace.md)), client **`matri
 |---------|--------|
 | Client ID | `matrix` (confidential, standard flow; Synapse also sends PKCE) |
 | Redirect URI | `https://matrix.prestonhager.com/_synapse/client/oidc/callback` |
-| Secret | `KEYCLOAK_CLIENT_SECRET` in `matrix-oauth-env`. In Zitadel the app was PKCE-only with no secret, so this one is new |
+| Secret | `KEYCLOAK_CLIENT_SECRET` in `matrix-oauth-env` |
 | Synapse `idp_id` | `keycloak`, so the IdP is `oidc-keycloak` in the client API and in `user_external_ids` |
 | Scopes | `openid profile email`; the client's default `groups` scope adds a flat `groups` claim |
 
@@ -40,13 +40,7 @@ podman exec matrix-db psql -U synapse -d synapse -c \
   "INSERT INTO user_external_ids (auth_provider, external_id, user_id) VALUES ('oidc-keycloak', '$sub', '@name:matrix.prestonhager.com');"
 ```
 
-Recorded before the move (2026-11-04). It was the only account on the server:
-
-| MXID | Zitadel link (`oidc-zitadel`) | Keycloak link (`oidc-keycloak`) | Admin before |
-|------|------------------------------|--------------------------------|--------------|
-| `@prestonh:matrix.prestonhager.com` | `376197075085302069` | Keycloak sub of `prestonh` (inserted before the switch) | no |
-
-The old `oidc-zitadel` row is left in place. It does nothing once Zitadel is no longer a provider.
+`@prestonh:matrix.prestonhager.com` is linked this way to the Keycloak sub of `prestonh`. It also still has an `oidc-zitadel` row from the old identity provider ([zitadel-ace.md](./zitadel-ace.md)); that row is unused.
 
 Login rate limits: `homeserver.yaml` sets `rc_login.address` and `rc_login.account` to a burst of 10, then one per 20 s, instead of the defaults (burst 5, then one per ~5.5 min). This is safe because no Matrix account has a password, and each login needs a fresh SSO round-trip. It lets back-to-back test runs log in from ace. `rc_login.failed_attempts`, which limits wrong passwords, keeps its default.
 

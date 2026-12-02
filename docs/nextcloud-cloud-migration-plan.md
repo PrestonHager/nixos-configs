@@ -35,7 +35,7 @@ Perform a **controlled one-time migration** of personal files and photos from **
 - Migrating iCloud Mail, Contacts, or Calendar (separate apps / CardDAV already on Nextcloud if needed later)
 - Migrating shared/collaborative OneDrive links or SharePoint document libraries
 - Real-time two-way sync between iCloud/OneDrive and Nextcloud after cutover
-- Migrating other users beyond those with Zitadel SSO accounts on ace
+- Migrating other users beyond those with Keycloak SSO accounts on ace
 
 ### Success criteria
 
@@ -254,8 +254,8 @@ files/
 
 ### User mapping
 
-| Zitadel / Nextcloud user | Sources to migrate |
-|--------------------------|-------------------|
+| Nextcloud user | Sources to migrate |
+|----------------|-------------------|
 | `admin@prestonhager.com` (or `prestonhager`) | iCloud + OneDrive for prestonhager@icloud.com / linked Microsoft account |
 
 Additional users: one `Migrated/` subtree per Nextcloud UID; never mix sources across users.

@@ -28,7 +28,6 @@ if (getenv('SSO_ACTION') === 'delete') {
 }
 $owner = User::find(0);
 $oidc = OauthSetting::firstWhere('provider', 'oidc');
-$zitadel = OauthSetting::firstWhere('provider', 'zitadel');
 echo 'SSOJSON:' . json_encode([
     'exists' => (bool) $u,
     'root_role' => $u?->teams()->where('teams.id', 0)->first()?->pivot->role,
@@ -37,7 +36,6 @@ echo 'SSOJSON:' . json_encode([
     'owner_role' => $owner?->teams()->where('teams.id', 0)->first()?->pivot->role,
     'oidc' => $oidc ? ['enabled' => $oidc->enabled && $oidc->couldBeEnabled(), 'base_url' => $oidc->base_url,
         'client_id' => $oidc->client_id, 'allow_registration' => $oidc->allow_registration] : null,
-    'zitadel_enabled' => (bool) $zitadel?->enabled,
 ]) . PHP_EOL;
 PHP
   podman cp ../../nixos/containers/coolify/run.php coolify:/tmp/sso-run.php >/dev/null &&
@@ -92,8 +90,6 @@ check "Coolify OIDC provider enabled, pointing at the homelab realm" \
   jq -e --arg b "$KC_URL/realms/$KC_REALM" '.oidc.enabled and .oidc.base_url == $b and .oidc.client_id == "coolify"' <<<"$state"
 check "Coolify OIDC self-registration off (accounts come from the role sync)" \
   jq -e '.oidc.allow_registration == false' <<<"$state"
-check "Coolify Zitadel provider disabled" \
-  jq -e '.zitadel_enabled == false' <<<"$state"
 check "root owner (user 0) is still owner of the Root Team" \
   jq -e '.owner_role == "owner"' <<<"$state"
 

@@ -13,7 +13,6 @@ let
   testBlueprintMountDir = "/pterodactyl-test/.blueprint";
   setupMarker = "/var/lib/pterodactyl-test/setup-complete";
   adminCredentialsFile = "/var/lib/pterodactyl-test/admin-credentials";
-  zitadelDomain = "zitadel.prestonhager.com";
   # SSO back-channel (discovery, token, userinfo): the copied host /etc/hosts
   # maps it to 127.0.0.1, the pod itself.
   keycloakDomain = (import ../auth/keycloak-lib.nix).domain;
@@ -467,8 +466,6 @@ EOF
 
         pod_hosts_ok() {
           $podman pod inspect pterodactyl-test --format '{{range .InfraConfig.HostAdd}}{{.}} {{end}}' 2>/dev/null \
-            | grep -q "${zitadelDomain}:''${hostGw}" \
-            && $podman pod inspect pterodactyl-test --format '{{range .InfraConfig.HostAdd}}{{.}} {{end}}' 2>/dev/null \
             | grep -q "${testHost}:''${hostGw}" \
             && $podman pod inspect pterodactyl-test --format '{{range .InfraConfig.HostAdd}}{{.}} {{end}}' 2>/dev/null \
             | grep -q "${keycloakDomain}:''${hostGw}"
@@ -490,7 +487,6 @@ EOF
         # Caddy on the host (hydrodactyl-test-node.nix).
         $podman pod exists pterodactyl-test || \
         $podman pod create -p 127.0.0.1:9002:9000 \
-          --add-host=${zitadelDomain}:''${hostGw} \
           --add-host=${keycloakDomain}:''${hostGw} \
           --add-host=${testHost}:''${hostGw} \
           --add-host=host.containers.internal:host-gateway \

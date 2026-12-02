@@ -1,6 +1,6 @@
 # Game panel (Hydrodactyl), production and test: Keycloak login through the
 # panel's SSO button, admin only with the right group, and the existing
-# accounts' links moved from Zitadel to Keycloak.
+# accounts' links to Keycloak.
 #
 # sso-regression is in pterodactyl_test_admin (homelab.keycloak.testUser,
 # hydrodactyl.nix). This test adds pterodactyl_admin for single logins and
@@ -115,16 +115,14 @@ kc_test_user_group leave pterodactyl_admin
 kc_test_user_group join pterodactyl_test_admin
 
 # --- existing accounts --------------------------------------------------------
-check "prod: provider is keycloak (no zitadel row left)" \
+check "prod: only provider is keycloak" \
   test "$(panel_sql prod "SELECT GROUP_CONCAT(short_name) FROM social_providers;")" = keycloak
-check "test: provider is keycloak (no zitadel row left)" \
+check "test: only provider is keycloak" \
   test "$(panel_sql test "SELECT GROUP_CONCAT(short_name) FROM social_providers;")" = keycloak
 PRESTONH_SUB=$(kc_admin GET "/users?username=prestonh&exact=true" | jq -r '.[0].id // empty')
 for p in prod test; do
   check "$p: panel user prestonhager is linked to Keycloak prestonh ($PRESTONH_SUB)" \
     test "$(panel_sql $p "SELECT c.auth_id FROM social_connections c JOIN users u ON u.id = c.user_id WHERE u.email = 'preston@hagerfamily.com';")" = "$PRESTONH_SUB"
-  check "$p: no link still holds a Zitadel id" \
-    test "$(panel_sql $p "SELECT COUNT(*) FROM social_connections WHERE auth_id REGEXP '^[0-9]+\$';")" = 0
 done
 
 # --- oauth2-proxy (pterodactyl-oauth.nix, only when it is deployed) -------------

@@ -6,15 +6,12 @@ let
   renderedConfig = "/run/wg-portal/config.yaml";
 
   # OIDC login through Keycloak (client `wg-portal`, provider id `keycloak`).
-  # false keeps the old Zitadel provider; flip only once keycloak-realm-sync
-  # has created the client.
-  useKeycloak = true;
   kcIssuer = "https://keycloak.prestonhager.com/realms/homelab";
-  idpDomain = if useKeycloak then "keycloak.prestonhager.com" else "zitadel.prestonhager.com";
+  idpDomain = "keycloak.prestonhager.com";
 
-  # The sops config still describes the Zitadel provider. Its client secret is
-  # reused for Keycloak (the realm sync sets the `wg-portal` client to it).
-  zitadelEntry = ''(.auth.oidc[] | select(.id == "zitadel"))'';
+  # The sops config holds a single OIDC provider entry; only its client
+  # secret is used (the realm sync sets the `wg-portal` client to it).
+  sopsProvider = ".auth.oidc[0]";
   # Accounts are keyed by preferred_username (the Keycloak username), so the
   # existing prestonh/dylanh accounts are reused; wg-portal just adds an
   # oauth/keycloak authentication to them on the first login.
@@ -38,15 +35,8 @@ let
     };
     admin_mapping.admin_group_regex = "^wg-admin$";
   };
-  # Zitadel: its urn:zitadel:iam:org:project:roles claim is an object keyed by
-  # role, which wg-portal cannot read as a group list, so read the flat
-  # `groups` claim from the homelabGroups action and match `wg-admin`.
-  zitadelPatch = [
-    ''(.auth.oidc[] | select(.id == "zitadel") | .field_map.user_groups) = "groups"''
-    ''(.auth.oidc[] | select(.id == "zitadel") | .admin_mapping.admin_group_regex) = "^wg-admin$"''
-  ];
   keycloakPatch = [
-    ''.auth.oidc = [ ${keycloakProvider} * {"client_secret": (${zitadelEntry} | .client_secret)} ]''
+    ''.auth.oidc = [ ${keycloakProvider} * {"client_secret": (${sopsProvider} | .client_secret)} ]''
   ];
   # Read by keycloak-realm-sync (homelab.keycloak.clients.wg-portal.secret).
   keycloakEnv = "/run/wg-portal-keycloak/client.env";
@@ -54,7 +44,7 @@ let
   # The web session and CSRF secrets are generated on ace (not taken from sops)
   # so ace-secret-rotate can roll them; see docs/secret-rotation.md.
   webSecretsDir = "/var/lib/wg-portal-secrets";
-  oidcPatch = lib.concatStringsSep " | " ((if useKeycloak then keycloakPatch else zitadelPatch) ++ [
+  oidcPatch = lib.concatStringsSep " | " (keycloakPatch ++ [
     ''.web.session_secret = load_str("${webSecretsDir}/session")''
     ''.web.csrf_secret = load_str("${webSecretsDir}/csrf")''
   ]);
@@ -84,10 +74,10 @@ in
       RuntimeDirectoryPreserve = true;
     };
     script = ''
-      secret=$(${pkgs.yq-go}/bin/yq ${lib.escapeShellArg ''${zitadelEntry} | .client_secret''} \
+      secret=$(${pkgs.yq-go}/bin/yq ${lib.escapeShellArg ''${sopsProvider} | .client_secret''} \
         ${config.sops.secrets."wg-portal-config".path})
       if [ -z "$secret" ] || [ "$secret" = null ]; then
-        echo "wg-portal-keycloak-env: no client_secret for the zitadel provider in wg-portal-config" >&2
+        echo "wg-portal-keycloak-env: no client_secret for the OIDC provider in wg-portal-config" >&2
         exit 1
       fi
       printf 'WG_PORTAL_OIDC_CLIENT_SECRET=%s\n' "$secret" > ${keycloakEnv}.tmp

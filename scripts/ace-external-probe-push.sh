@@ -33,7 +33,6 @@ DEFAULT_TARGETS=(
   "https://cloud.prestonhager.com/"
   "https://panel.prestonhager.com/"
   "https://matrix.prestonhager.com/_matrix/client/versions"
-  "https://zitadel.prestonhager.com/"
   "https://jellyfin.prestonhager.com/"
   "https://vault.prestonhager.com/"
   "https://loftiawiki.org/"

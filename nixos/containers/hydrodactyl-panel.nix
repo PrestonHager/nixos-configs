@@ -1,5 +1,5 @@
 # Hydrodactyl panel (BlueprintFramework/hydrodactyl), built from the release
-# tarball plus the homelab addons in plugins/hydrodactyl: Zitadel SSO, the
+# tarball plus the homelab addons in plugins/hydrodactyl: Keycloak SSO, the
 # DNS records and router port-forward extensions (PHP from their flake
 # inputs), and the Minecraft tools. Everything, including Composer vendor/
 # and the Vite frontend, is built here, so the container needs no network

@@ -1,6 +1,5 @@
-# Keycloak on ace: identity provider for server logins (nixos/auth/sso-login.nix,
-# docs/keycloak-ace.md). Runs beside Zitadel, which still serves the web apps
-# until each one moves over.
+# Keycloak on ace: identity provider for server logins (nixos/auth/sso-login.nix)
+# and every web app (docs/keycloak-ace.md).
 #
 # Caddy (nixos/caddy/keycloak.nix) proxies https://keycloak.prestonhager.com to
 # 127.0.0.1:9280, LAN/tailnet/VPN only. Management (health, metrics) is on
@@ -148,7 +147,7 @@ in
       };
     };
 
-    # Same iCloud SMTP relay and sender Zitadel used.
+    # Same iCloud SMTP relay and sender as Grafana and Nextcloud.
     smtp = {
       enable = true;
       host = "smtp.mail.me.com";
@@ -162,8 +161,7 @@ in
       fromName = "Homelab";
     };
 
-    # Zitadel's project roles, same names, as groups (Home Lab and Coolify
-    # projects). Each service maps them in its own module.
+    # Homelab roles as groups. Each service maps them in its own module.
     groups = [
       "admin"
       "grafana_admin"
@@ -232,7 +230,7 @@ in
   };
 
   # postgres:*-alpine runs as uid/gid 70 (users.users.postgres comes from
-  # zitadel.nix; numeric ids here so this file does not depend on it).
+  # matrix.nix; numeric ids here so this file does not depend on it).
   systemd.tmpfiles.rules = [
     "d /keycloak 0755 root root -"
     "d /keycloak/postgres 0700 70 70 -"
@@ -269,7 +267,7 @@ in
 
   virtualisation.oci-containers.containers.keycloak-db = {
     autoStart = true;
-    # Same postgres 17.12-alpine digest as zitadel-db.
+    # postgres 17.12-alpine.
     image = "docker.io/library/postgres@sha256:34261f594522cf41dfcb76aefd42b9d201098b0e6b23c9c68733f169e4218b6f";
     extraOptions = [ "--pod=keycloak-pod" ];
     environmentFiles = [ config.sops.secrets."keycloak-db-env".path ];

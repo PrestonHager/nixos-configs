@@ -68,7 +68,7 @@ bash /tmp/ace-k80-deploy.sh
 |---------|----------|-------|
 | Ollama 37 | `http://127.0.0.1:11434` | Container `dogkeeper886/ollama37`, data `/stor/ollama` |
 | OpenClaw | `http://127.0.0.1:18789` | Gateway default port; loopback bind |
-| Public | `https://ai.prestonhager.com` | Caddy → OpenClaw (Zitadel SSO); `/ollama/*` → Ollama API |
+| Public | `https://ai.prestonhager.com` | Caddy → OpenClaw (Keycloak SSO); `/ollama/*` → Ollama API |
 
 ### NVIDIA container toolkit (470)
 
@@ -105,7 +105,7 @@ bash /tmp/ace-openclaw-config.sh llama3.2:3b
 systemctl restart openclaw-gateway
 ```
 
-SSO setup (Zitadel + trusted-proxy): [ace-openclaw-sso.md](./ace-openclaw-sso.md).
+SSO setup (Keycloak + trusted-proxy): [ace-openclaw-sso.md](./ace-openclaw-sso.md).
 
 OpenClaw config lives at `/stor/openclaw/.openclaw/openclaw.json` (template in
 `config/openclaw/openclaw.json.template`). Set `OLLAMA_API_KEY=ollama-local` and
@@ -120,6 +120,6 @@ nix run .#cuda_11_4_toolkit -- nvcc --version
 
 ## Related docs
 
-- [OpenClaw SSO on ace](./ace-openclaw-sso.md) — Zitadel browser login for Control UI
+- [OpenClaw SSO on ace](./ace-openclaw-sso.md) — Keycloak browser login for Control UI
 - [DNS on ace](dns-ace.md) — `ai` CNAME in Technitium zones
 - [ace-k80-stack README](https://github.com/PrestonHager/ace-k80-stack/blob/main/README.md)

@@ -26,7 +26,7 @@
 - [Pterodactyl DNS Plugin Plan](ace/pterodactyl-plugin-dns-records-plan.md)
 - [Pterodactyl Port Forward](ace/pterodactyl-plugin-port-forward.md)
 - [Pterodactyl Port Forward Plan](ace/pterodactyl-plugin-port-forward-plan.md)
-- [Zitadel](ace/zitadel.md)
+- [Zitadel (retired)](ace/zitadel.md)
 - [Keycloak](ace/keycloak.md)
 - [Homelab Dashboard](ace/dashboard.md)
 - [MCP Servers](ace/mcp.md)

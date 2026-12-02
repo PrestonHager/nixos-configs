@@ -8,26 +8,15 @@ let
   ssoHashFile = "${dataRoot}/.sso-settings.sha256";
   oidcEnvFile = config.sops.secrets."technitium-oidc-env".path;
 
-  # OIDC login through Keycloak (client `technitium`, docs/dns-ace.md). false
-  # keeps the old Zitadel login; flip only once keycloak-realm-sync has created
-  # the client.
-  useKeycloak = true;
-
-  zitadelIssuer = "https://zitadel.prestonhager.com";
-  zitadelProjectId = "376196450586990901";
-  issuer = if useKeycloak then "https://keycloak.prestonhager.com/realms/homelab" else zitadelIssuer;
-  # Keycloak client ids are plain names; the sops env still holds Zitadel's
-  # numeric id (and the client secret, reused as is).
-  clientId = if useKeycloak then "technitium" else "$TECHNITIUM_OIDC_CLIENT_ID";
-  # Keycloak: group name in the flat `groups` claim. Zitadel: project role.
+  # OIDC login through Keycloak (client `technitium`, docs/dns-ace.md).
+  issuer = "https://keycloak.prestonhager.com/realms/homelab";
+  clientId = "technitium";
+  # Group name in the flat `groups` claim.
   adminRoleKey = "technitium_admin";
   adminLocalGroup = "Administrators";
 
-  # Technitium splits ssoScopes (and ssoGroupMap) on "|". The old comma list
-  # was stored as one bogus scope next to openid and profile.
-  ssoScopes =
-    if useKeycloak then "openid|profile|email|groups"
-    else "openid,profile,email,groups,urn:zitadel:iam:org:project:roles,urn:zitadel:iam:org:project:id:${zitadelProjectId}:aud";
+  # Technitium splits ssoScopes (and ssoGroupMap) on "|".
+  ssoScopes = "openid|profile|email|groups";
 
   syncSsoScript = pkgs.writeShellScript "technitium-sync-sso" ''
     set -euo pipefail
@@ -43,8 +32,8 @@ let
 
     # shellcheck disable=SC1090
     source "$OIDC_ENV"
-    if [ -z "''${TECHNITIUM_OIDC_CLIENT_ID:-}" ] || [ -z "''${TECHNITIUM_OIDC_CLIENT_SECRET:-}" ]; then
-      echo "TECHNITIUM_OIDC_CLIENT_ID/SECRET missing in $OIDC_ENV" >&2
+    if [ -z "''${TECHNITIUM_OIDC_CLIENT_SECRET:-}" ]; then
+      echo "TECHNITIUM_OIDC_CLIENT_SECRET missing in $OIDC_ENV" >&2
       exit 1
     fi
 

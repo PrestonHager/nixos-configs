@@ -26,7 +26,6 @@
     "wg.prestonhager.com"
     "metrics.wg.prestonhager.com"
     "dns.prestonhager.com"
-    "zitadel.prestonhager.com"
     "keycloak.prestonhager.com"
     "git.prestonhager.com"
 

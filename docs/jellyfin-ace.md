@@ -22,7 +22,7 @@ Keycloak realm `homelab` ([keycloak-ace.md](./keycloak-ace.md)), client **`jelly
 |---------|--------|
 | Client ID | `jellyfin` (confidential, standard flow only) |
 | Redirect URIs | `https://jellyfin.prestonhager.com/sso/OID/redirect/keycloak`, `https://jellyfin.prestonhager.com/sso/OID/r/keycloak` |
-| Secret | `KEYCLOAK_CLIENT_SECRET` in `jellyfin-oauth-env` (the value the Zitadel app used, reused) |
+| Secret | `KEYCLOAK_CLIENT_SECRET` in `jellyfin-oauth-env` |
 | Scopes | `openid email profile`; the client's default `groups` scope adds a flat `groups` claim |
 
 Keycloak is LAN/tailnet/VPN only, so **SSO login works only from home or over the VPN**. Existing sessions, Quick Connect and local-password logins (LAN TV/app clients) do not depend on Keycloak.
@@ -39,7 +39,7 @@ The plugin reads the flat `groups` claim (`RoleClaim`):
 | `jellyfin_user` | Login with library access (`EnableAllFolders`) |
 | neither | Login refused ("Error. Check permissions.") |
 
-Membership in both groups works with plugin 6.x. The old "both roles break login" problem came from the Zitadel complement action and the old plugin. `tests/sso/jellyfin.test.sh` logs in with both groups.
+Membership in both groups works with plugin 6.x. `tests/sso/jellyfin.test.sh` logs in with both groups.
 
 Membership is managed in the Keycloak admin console ([keycloak-users.md](./keycloak-users.md)): Preston `jellyfin_admin` (+ `jellyfin_user`), Dylan `jellyfin_user`.
 

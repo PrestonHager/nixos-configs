@@ -12,5 +12,5 @@ check "groups client scope exists" \
   bash -c 'kc_admin GET /client-scopes | jq -e "any(.[]; .name == \"groups\")"'
 check "realm email (SMTP) configured" \
   bash -c 'kc_admin GET "" | jq -e ".smtpServer.host == \"smtp.mail.me.com\" and .smtpServer.from == \"admin@prestonhager.com\""'
-check "Zitadel role groups exist" \
+check "homelab role groups exist" \
   bash -c 'kc_admin GET "/groups?briefRepresentation=true&max=200" | jq -e "[.[].name] | contains([\"grafana_admin\",\"nextcloud_admin\",\"coolify_admin\"])"'
