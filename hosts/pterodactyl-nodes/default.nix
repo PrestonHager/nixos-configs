@@ -107,7 +107,8 @@ in
           find /var/log/pterodactyl -type f -exec chmod 0640 {} +
         fi
       '';
-      RemainAfterExit = true;
+      # No RemainAfterExit: a oneshot that stays "active (exited)" ignores every
+      # later timer trigger, so the 5-minute reconcile below never re-ran.
     };
   };
 
