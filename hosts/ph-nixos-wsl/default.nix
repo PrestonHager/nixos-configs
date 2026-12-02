@@ -12,6 +12,8 @@
     ../../nixos/yubikey.nix
     # SSH keys come from the Windows agent (Bitwarden)
     ../../nixos/wsl-ssh-agent.nix
+    # wslclip, so vis-clipboard (vis "+ register) reaches the Windows clipboard
+    ../../nixos/wsl-clipboard.nix
     # RISCV-CPU / LibreLane development
     ../../nixos/librelane.nix
     # include any users

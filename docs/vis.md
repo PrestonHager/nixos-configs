@@ -93,7 +93,7 @@ Neovim setting → vis (see `users/prestonh/programs/vis/visrc.lua`):
 | `tabstop=2 softtabstop=2 shiftwidth=2`, `expandtab` | `tabwidth 2`, `expandtab on` |
 | `FileType java` → 4-wide tabs | same, via a `WIN_OPEN` handler |
 | `textwidth=80` | no auto-wrap in vis; `gq` (visual) reflows to 80 columns with `fmt` |
-| `clipboard^=unnamed,unnamedplus` | `y`/`d`/`c`/`p`/`P` use the `"+` register when `vis-clipboard --usable` succeeds (graphical sessions with xsel/xclip/wl-clipboard, macOS, WSL with `wslclip`); otherwise the default register |
+| `clipboard^=unnamed,unnamedplus` | `y`/`d`/`c`/`p`/`P` use the `"+` register when `vis-clipboard --usable` succeeds (graphical sessions with xsel/xclip/wl-clipboard, macOS, WSL with `wslclip`, which ph-nixos-wsl gets from `nixos/wsl-clipboard.nix`); otherwise the default register |
 | treesitter indent | `autoindent on` (keeps the previous line's indent; nothing smarter) |
 | tmux `escape-time 10` | `escdelay 10` |
 | `<M-h/j/k/l/\>` tmux navigation | handled by tmux directly: its `is_vim` check doesn't match vis, so tmux moves panes itself. Use `<C-w>j` / `<C-w>k` to cycle vis windows |
