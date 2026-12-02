@@ -4,7 +4,7 @@
 
 
 **Status:** Worked example = `minecraft-tools` (implemented 2026-08, legacy ABI port)
-**Branch:** `dell-poweredge-r730xd`
+**Branch:** `main`
 **Panel:** https://panel.prestonhager.com  (prod) / https://test.panel.prestonhager.com (test)
 **Related:** [pterodactyl-plugin-port-forward.md](./pterodactyl-plugin-port-forward.md), [pterodactyl-ace.md](./pterodactyl-ace.md)
 

@@ -4,7 +4,7 @@
 
 
 **Status:** Implemented (v1.0.0, live NAT when router key deployed)  
-**Branch:** `dell-poweredge-r730xd`  
+**Branch:** `main`  
 **Panel:** https://panel.prestonhager.com  
 **Plan:** [pterodactyl-plugin-port-forward-plan.md](./pterodactyl-plugin-port-forward-plan.md)
 
@@ -66,8 +66,8 @@ Override via **Node IP map** JSON in extension settings (`{"1": "192.168.5.6", .
 
 ```bash
 cd /etc/nixos
-git fetch origin dell-poweredge-r730xd
-git reset --hard origin/dell-poweredge-r730xd
+git fetch origin main
+git reset --hard origin/main
 sudo nixos-rebuild switch --flake .#ace
 sudo systemctl restart pterodactyl-blueprint-install.service
 sudo systemctl restart pterodactyl-blueprint-extensions-configure.service

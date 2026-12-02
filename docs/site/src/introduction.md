@@ -1,6 +1,6 @@
 # Server Docs
 
-Homelab documentation for the [nixos-configs](https://github.com/PrestonHager/nixos-configs) flake (`dell-poweredge-r730xd` branch).
+Homelab documentation for the [nixos-configs](https://github.com/PrestonHager/nixos-configs) flake (`main` branch). Every host builds from the same checkout with its own flake target: see [One repo, many hosts](shared/hosts-and-branches.md).
 
 ## Hosts
 
@@ -9,7 +9,7 @@ Homelab documentation for the [nixos-configs](https://github.com/PrestonHager/ni
 | **ace** | 192.168.5.5 | `#ace` | LAN + WAN `:80`/`:443` | Main server — Caddy, Podman stacks, DNS, monitoring ([overview](ace/index.md)) |
 | **ace iDRAC** | 192.168.5.10 | — | LAN OOB only | OOB management ([iDRAC](ace/idrac.md)) |
 | **mars iDRAC** | 192.168.5.11 | — | LAN OOB only (`Gi2/0/48`) | PowerEdge R410 iDRAC 6 ([mars iDRAC](poweredge/mars-idrac.md)) — **online** |
-| **mars** | 192.168.5.15 | — | Coolify deploy/build server | PowerEdge R410 host ([mars](poweredge/mars.md)) — **online** |
+| **mars** | 192.168.5.15 | `#mars` | Coolify deploy/build server | PowerEdge R410 host ([mars](poweredge/mars.md)) — **online** |
 | **sally iDRAC** | 192.168.5.12 | — | Reserved / not connected | PowerEdge R320 OOB ([sally iDRAC](poweredge/sally-idrac.md)) |
 | **sally** | 192.168.5.16 | — | Reserved / not connected | PowerEdge R320 host ([sally](poweredge/sally.md)) |
 | **crux** | 192.168.5.6 | `#crux` | LAN only (`Gi2/0/25`) | Wings node and Coolify deploy server ([crux](pterodactyl-nodes/crux.md)) |
@@ -17,6 +17,7 @@ Homelab documentation for the [nixos-configs](https://github.com/PrestonHager/ni
 | **elara** | 192.168.5.8 | `#elara` | LAN only | OptiPlex Wings node — online ([elara](pterodactyl-nodes/elara.md)) |
 | **zenith** | 192.168.5.9 | `#zenith` | Planned / not connected | OptiPlex Wings node, no hardware config yet ([zenith](pterodactyl-nodes/zenith.md)) |
 | **ph-nixos** | DHCP | `#ph-nixos` | LAN | Laptop/desktop (GNOME) ([ph-nixos](ph-nixos/index.md)) |
+| **ph-nixos-wsl** | — | `#ph-nixos-wsl` | Windows host | Same laptop under NixOS-WSL (LibreLane dev, Windows SSH agent) |
 
 Full map (IPs, switch ports, WAN vs LAN): [Network topology](shared/network-topology.md).
 

@@ -3,7 +3,7 @@
 **Status:** Phase 1 deployed; Phase 2 deployed (Suricata runs the ET Open ruleset since 2026-10-24, updated daily); Phase 3 response stubs on ace.  
 **Test cases:** [`security-ids-test-cases.md`](security-ids-test-cases.md)  
 **Updated:** 2026-10-24  
-**Branch:** `dell-poweredge-r730xd`  
+**Branch:** `main`  
 **Scope:** ace, crux, nova (NixOS); Astracap router; Astraquasar switch; LAN `192.168.5.0/24` (and related subnets)
 
 This document is a practical homelab plan for **detecting unauthorized changes and suspicious activity** and **responding** when something looks wrong. It references existing monitoring (`docs/monitoring-ace.md`) and network access patterns (`docs/network-ssh-ace.md`). NixOS modules live under `nixos/security/` and `nixos/monitoring/`; validate with the test-case doc above.

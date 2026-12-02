@@ -2,7 +2,7 @@
 
 **Status:** Active (tracks implementation in `nixos/security/` and `nixos/monitoring/`)  
 **Plan:** [`security-ids-plan.md`](security-ids-plan.md)  
-**Branch:** `dell-poweredge-r730xd`
+**Branch:** `main`
 
 Naming: **TC-1.N** = Phase 1 item N, **TC-2.N** = Phase 2, **TC-3.N** = Phase 3.
 
@@ -148,7 +148,7 @@ cat /var/lib/node-exporter-textfile/homelab_cisco_config_drift.prom
 **Setup**
 
 - Timer `homelab-git-drift` on all hosts (`nixos/security/git-drift.nix`).
-- `/etc/nixos` is a git checkout tracking `origin/dell-poweredge-r730xd`.
+- `/etc/nixos` is a git checkout tracking `origin/main`.
 
 **Execution**
 

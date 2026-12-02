@@ -2,7 +2,7 @@
 
 **Status:** Planning only (implementation is separate agents)  
 **Updated:** 2026-06-27  
-**Branch:** `dell-poweredge-r730xd`  
+**Branch:** `main`  
 **Related:** [Nextcloud on ace](./nextcloud.md), [Nextcloud Action Plan](./nextcloud-action-plan.md), `nixos/containers/nextcloud.nix`
 
 ---

@@ -2,7 +2,7 @@
 
 **Status:** **Production migrated 2026-10-26 01:08 UTC**; both panels run Hydrodactyl v6.4.2. Rollback material in `/var/backups/hydrodactyl-cutover-20261026T010714Z`
 **Updated:** 2026-10-25
-**Branch:** `dell-poweredge-r730xd`
+**Branch:** `main`
 **Related:** [pterodactyl-test-blueprint.md](./pterodactyl-test-blueprint.md), [pterodactyl-adding-extensions.md](./pterodactyl-adding-extensions.md), [pterodactyl-ace.md](./pterodactyl-ace.md)
 
 ---
