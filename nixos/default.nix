@@ -97,6 +97,7 @@ in
   environment.systemPackages = with pkgs; [
     vim         # Editor
     tmux        # Terminal multiplexer
+    vis         # Editor (structural regex; prestonh config in users/prestonh/programs/vis.nix)
   ];
 
   # Configure default editor, these can be overridden by users too
