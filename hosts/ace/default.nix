@@ -205,6 +205,15 @@ in {
     tuya.secretConfigured = false;
   };
 
+  # Audit records (root-exec, ~5M lines/day) filled journald's default 4 GB
+  # cap, leaving about 1.5 days of journal: the 2026-12-21 WAN outage had
+  # already been rotated away when it was investigated
+  # (docs/incident-2026-12-23-wan-outage.md). The disk has ~1.9 TB free.
+  services.journald.settings.Journal = {
+    SystemMaxUse = "32G";
+    MaxRetentionSec = "30day";
+  };
+
   services.tailscale = {
     enable = true;
     authKeyFile = config.sops.secrets."tailscale-auth-key".path;
