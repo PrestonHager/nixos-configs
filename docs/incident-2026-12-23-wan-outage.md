@@ -147,3 +147,20 @@ Read-only commands run on Astracap at 21:58 MST on 23 Dec:
 3. **Next time, before rebooting anything**, capture this from `ssh astracap` (it takes 30 seconds and settles the root cause):
    `show logging`, `show dhcp lease`, `show ip interface brief`, `show ip route 0.0.0.0`, `ping 10.0.0.1`, `ping 1.1.1.1 source Gi0/0`, `show ip nat statistics`, `show processes cpu history`.
 4. **Consider putting the Xfinity gateway in bridge mode** so Astracap gets the public IP directly. That removes the double NAT and the second DHCP/firmware layer that is the most likely culprit. Note that static NAT and the WAN-address logic in `coolify-edge-nat` and the AbuseIPDB allowlist would need checking afterwards.
+
+## Update 2026-12-27: third outage and WAN link flaps
+
+Read from ace's probes and read-only `show` commands on Astracap at 18:06 MST on 27 Dec. Router log times are corrected for its clock, which is still about 1 h 27 m fast (NTP is still off).
+
+| Time (MST) | Event | Source |
+|------------|-------|--------|
+| 24 Dec 20:00 | `10.0.0.1`, `1.1.1.1` and `8.8.8.8` all stop answering together | `blackbox-wan` probes |
+| 24 Dec 20:54–20:57 | Astracap is power-cycled and the internet returns | probe of `192.168.5.1:22`, `show version` (`power-on`) |
+| 24 Dec 21:42, 22:17 | Gi0/0 (cable to the gateway) loses link for about 6 s | `show logging` |
+| 25 Dec 01:30–01:36 | Gi0/0 loses link several times | `show logging`, probes |
+
+- After the boot and after every flap that stayed up, the gateway handed Astracap **the same address, `10.0.0.145`**. On 27 Dec the lease was bound and renewing normally.
+- In the 24 Dec outage the gateway itself was unreachable, so the break was between Astracap and the gateway, not at the ISP.
+- A new *public* IP on the gateway does not change Astracap's `10.0.0.x` lease, and Astracap cannot see it. It does make public DNS stale: nothing on ace updates the `ip1.lc1.nm.us` A record.
+- A stale lease is still unproven, because the power cycle cleared the router's state again. The flaps also fit a rebooting gateway or a bad cable or port.
+- The owner steps under Remediation (syslog, NTP, auto-heal) had not been applied.
