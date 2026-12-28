@@ -7,7 +7,7 @@ Plan for the major-version upgrades that the [2026-10-24 review](./config-review
 | # | Service | Running | Target | Urgency | Window |
 |---|---|---|---|---|---|
 | 1 | Jellyfin | 10.11.11 | **12.4** with the MaxRink SSO plugin fork 6.1.0.0 (staging test passed 2026-11-04) | **High:** 10.11 has had no release since 2026-06-06 and is internet-facing | Next free evening, after a staging test |
-| 2 | MediaWiki | 1.45.6 | **1.47 LTS** (skip 1.46) | **Deadline:** 1.45 ends December 2026 | After the 2026-11-03 Loftia launch, once 1.47.0 is out (due November 2026) |
+| 2 | MediaWiki | 1.45.10 | **1.47 LTS** (skip 1.46) | **Deadline:** 1.45 ends December 2026 | After the 2026-11-03 Loftia launch, once 1.47.0 is out (due November 2026) |
 | 3 | Postgres (Matrix; Zitadel dropped, retired) | 16.15 | **17** | Low: 16 is supported to 2028-11 | Any quiet hour in the next six months |
 | 4 | Node (animal-search) | — | — | Not on ace any more: the app moved to Coolify on 2026-10-25 and its image is built upstream | — |
 | 5 | Valkey (Hydrodactyl, MediaWiki, test panel) | 8.1.10 | **9.1** | Low: 8.1 still gets fixes | With the next panel maintenance |
@@ -110,12 +110,12 @@ MediaWiki supports upgrading straight from 1.39 or newer, so 1.45 → 1.47 is on
    - The `upgrade.loftiawiki.org` staging pod cannot reach the database, because it lives at `127.0.0.1` inside the production pod.
    - Use `podman run --pod mediawiki` with the phpredis install from `mediawiki-docker.nix`, then `php -S 127.0.0.1:8899`.
    - Check Main_Page, Special:Version, Special:UserLogin, `load.php` (no `/* exception */`) and `api.php`.
-4. Make the wiki read-only (`$wgReadOnly`). Stop `podman-mediawiki`. Move `html` → `html.bak-1.45.6` and the staged tree → `html`.
+4. Make the wiki read-only (`$wgReadOnly`). Stop `podman-mediawiki`. Move `html` → `html.bak-1.45.10` and the staged tree → `html`.
 5. Set `version` and `dockerImage` to 1.47 (`nix-prefetch-docker`). Rebuild. Run `php maintenance/run.php update --quick` in the container. Lift read-only.
 
 **Rollback:**
 
-- Move `html.bak-1.45.6` back and pin 1.45.6.
+- Move `html.bak-1.45.10` back and pin 1.45.10.
 - Restore the `mediawiki` database from that window's dump: schema changes from `update.php` are not reversible.
 
 ---

@@ -202,7 +202,7 @@ in
     };
 
     # Finally, the wireguard image and version
-    image = "docker.io/wgportal/wg-portal:v2.3.1";
+    image = "docker.io/wgportal/wg-portal:v2.4.0";
   };
 
   # wg-portal (root in the container) rewrites wg0.conf when peers change, and it has
