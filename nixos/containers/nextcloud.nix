@@ -20,11 +20,11 @@ let
     cp ${pkgs.pkgsStatic.rclone}/bin/.rclone-wrapped $out/bin/rclone
     chmod +x $out/bin/rclone
   '';
-  nextcloudImage = "docker.io/library/nextcloud:35.0.3";
+  nextcloudImage = "docker.io/library/nextcloud:35.0.4";
   clamavImage = "docker.io/clamav/clamav:1.5.4";
-  # whiteboard v2.1.2, pinned by digest. Nextcloud 35 needs the 2.x app, which
+  # whiteboard v2.1.3, pinned by digest. Nextcloud 35 needs the 2.x app, which
   # needs a 2.x collaboration server.
-  whiteboardImage = "ghcr.io/nextcloud-releases/whiteboard@sha256:fd714528ae29beb9e9ad56589c031f7c6c688979b5e0cfbba7bb546cf75a0e43";
+  whiteboardImage = "ghcr.io/nextcloud-releases/whiteboard@sha256:7707215ccdec3e6ec9868e6fa8ecbc60512542fac50e716848ab347d5f440d30";
   whiteboardPort = 3002;
   nextcloudPublicUrl = "https://cloud.prestonhager.com";
   nextcloudPushUrl = "${nextcloudPublicUrl}/push";

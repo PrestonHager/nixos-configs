@@ -10,9 +10,9 @@ let
     "grafana/provisioning/alerting/security-alert-rules.yaml"
     "grafana/provisioning/datasources/loki.yaml"
   ];
-  grafanaVersion = "13.3.2";
+  grafanaVersion = "13.4.1";
   # Remote image renderer (replaces deprecated in-Grafana plugin). Shares pod network with Grafana.
-  imageRendererImage = "docker.io/grafana/grafana-image-renderer@sha256:cfa6c8f63e6d626f90208f2880f15bd5facc279daec1b9bb642af07aa850d95e"; # v5.12.11
+  imageRendererImage = "docker.io/grafana/grafana-image-renderer@sha256:e519890474fa5d3f2cf636444b29766d5cae3d3cbad93cba74c0321403d1ec76"; # v5.12.15
   grafanaPort = 8082;
   grafanaRuntimeEnv = "/run/grafana/container.env";
   rendererRuntimeEnv = "/run/grafana/renderer.env";

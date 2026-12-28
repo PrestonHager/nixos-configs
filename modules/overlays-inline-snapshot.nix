@@ -15,6 +15,13 @@ let
       packageOverrides = _pfinal: pprev: {
         inline-snapshot =
           pprev.inline-snapshot.overridePythonAttrs (_attrs: { doCheck = false; });
+        # fastmcp 3.4.7 compares a stored OAuth client with an exact snapshot, and
+        # newer mcp SDKs add an `issuer: None` field to it. One failing test blocked
+        # mcp-nixos and with it the whole nightly update; skip only that test.
+        # Drop this once nixpkgs builds fastmcp without it.
+        fastmcp = pprev.fastmcp.overridePythonAttrs (attrs: {
+          disabledTests = (attrs.disabledTests or [ ]) ++ [ "test_storage_data_structure" ];
+        });
       };
     };
 in

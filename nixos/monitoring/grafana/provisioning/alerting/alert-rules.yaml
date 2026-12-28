@@ -642,6 +642,180 @@ groups:
         labels:
           severity: warning
           alert_type: nixpkgs_update
+      # WAN outage alerts (docs/incident-2026-12-23-wan-outage.md). Mail goes
+      # out through iCloud SMTP, so while the WAN is down Grafana retries and
+      # the mail arrives once it is back: it records that an outage happened
+      # and how long it lasted, which nothing did on 2026-12-21.
+      - uid: ace_wan_down
+        title: Internet unreachable from the LAN
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: prometheus
+            model:
+              editorMode: code
+              # 1 when every internet target (1.1.1.1, 8.8.8.8) fails its ping.
+              expr: 1 - max(probe_success{job="blackbox-wan",hop="internet"})
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+        noDataState: OK
+        execErrState: Alerting
+        for: 3m
+        annotations:
+          description: >-
+            Neither 1.1.1.1 nor 8.8.8.8 has answered a ping from ace for 3 minutes, so LAN and Wi-Fi clients have no internet. Before rebooting anything, capture `show logging`, `show dhcp lease`, `show ip route 0.0.0.0` and `ping 10.0.0.1` on Astracap, and check whether ace_isp_gateway_down is also firing (Xfinity gateway vs ISP). Runbook: docs/incident-2026-12-23-wan-outage.md.
+          summary: Internet unreachable from the LAN (WAN down)
+        labels:
+          severity: critical
+          alert_type: wan_down
+      - uid: ace_isp_gateway_down
+        title: Xfinity gateway unreachable from the LAN
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: prometheus
+            model:
+              editorMode: code
+              expr: 1 - probe_success{job="blackbox-wan",hop="isp-gateway"}
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+        noDataState: OK
+        execErrState: Alerting
+        for: 3m
+        annotations:
+          description: >-
+            The Xfinity gateway (10.0.0.1, on Astracap's WAN side) has not answered a ping from ace for 3 minutes. The break is between Astracap Gi0/0 and the gateway: a stale DHCP lease or ARP entry on Astracap, or the gateway rebooting. Check `show dhcp lease` and `show interfaces Gi0/0` on Astracap, and the gateway's event log.
+          summary: Xfinity gateway 10.0.0.1 unreachable
+        labels:
+          severity: critical
+          alert_type: wan_down
+      - uid: ace_upstream_dns_failing
+        title: Technitium cannot resolve public names
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: prometheus
+            model:
+              editorMode: code
+              # Only while the internet itself answers pings: when it does not,
+              # ace_wan_down is the alert that explains it.
+              expr: >-
+                (1 - probe_success{job="blackbox-wan",hop="upstream-dns"})
+                and on () (max(probe_success{job="blackbox-wan",hop="internet"}) == 1)
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+        noDataState: OK
+        execErrState: Alerting
+        for: 5m
+        annotations:
+          description: >-
+            Technitium on 192.168.5.5 has failed to resolve one.one.one.one for 5 minutes while the internet answers pings. Every LAN client uses it as its only DNS server, so they see "no internet". Check the forwarders (1.1.1.1, 1.0.0.1) and /stor/technitium/logs.
+          summary: Upstream DNS failing on Technitium
+        labels:
+          severity: critical
+          alert_type: service_down
   - orgId: 1
     name: ace-version-updates
     folder: Ace Alerts

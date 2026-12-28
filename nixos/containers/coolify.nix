@@ -26,9 +26,9 @@ let
   network = "coolify";
 
   # Pinned by digest (podman rejects tag+digest references). Versions:
-  # coolify 4.7.5 (pinned 2026-11-14), postgres 15.20-alpine, redis 7.4.12-alpine.
-  # Upstream v4.7.5 compose still ships postgres:15-alpine and redis:7-alpine.
-  coolifyImage = "ghcr.io/coollabsio/coolify@sha256:ac2259a438f0221e73eca2838c0c929ff2fd304f8345daabc85c910b6c83d6ee";
+  # coolify 4.7.13 (pinned 2026-12-27), postgres 15.20-alpine, redis 7.4.12-alpine.
+  # Upstream v4.7.13 compose still ships postgres:15-alpine and redis:7-alpine.
+  coolifyImage = "ghcr.io/coollabsio/coolify@sha256:2a6d994513284cae8b5d8a07ae02f981d78fd286e096a0157a2fd38e482191f4";
   postgresImage = "docker.io/library/postgres@sha256:5cb339462bde5e6b617acedf6c2a3008f3aadc44a3c0507dd22226ee1279aee8";
   redisImage = "docker.io/library/redis@sha256:8da19c7399dca900c6822a1cf30f9d2285585e2c4b457ff4095b0f4500054d3f";
 

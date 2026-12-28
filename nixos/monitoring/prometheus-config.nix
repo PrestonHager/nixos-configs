@@ -471,6 +471,30 @@ in {
           }
         ];
       }
+      # WAN reachability (docs/incident-2026-12-23-wan-outage.md). hop says where
+      # the path broke: isp-gateway is the Xfinity box on Astracap's WAN side,
+      # internet is past the ISP. probe_location "wan" keeps these out of the
+      # LAN service-down alert; ace_wan_down and ace_isp_gateway_down cover them.
+      {
+        job_name = "blackbox-wan";
+        metrics_path = "/probe";
+        scrape_interval = "30s";
+        static_configs = [
+          {
+            targets = [ "10.0.0.1" ];
+            labels = { __param_module = "icmp_wan"; probe_location = "wan"; hop = "isp-gateway"; };
+          }
+          {
+            targets = [ "1.1.1.1" "8.8.8.8" ];
+            labels = { __param_module = "icmp_wan"; probe_location = "wan"; hop = "internet"; };
+          }
+          {
+            targets = [ "${lanIp}" ];
+            labels = { __param_module = "dns_public_recursion"; probe_location = "wan"; hop = "upstream-dns"; };
+          }
+        ];
+        relabel_configs = mkBlackboxRelabel [ ];
+      }
       {
         job_name = "blackbox-tcp-lan-hosts";
         metrics_path = "/probe";

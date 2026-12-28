@@ -7,7 +7,7 @@ Plan for the major-version upgrades that the [2026-10-24 review](./config-review
 | # | Service | Running | Target | Urgency | Window |
 |---|---|---|---|---|---|
 | 1 | Jellyfin | 10.11.11 | **12.4** with the MaxRink SSO plugin fork 6.1.0.0 (staging test passed 2026-11-04) | **High:** 10.11 has had no release since 2026-06-06 and is internet-facing | Next free evening, after a staging test |
-| 2 | MediaWiki | 1.45.6 | **1.47 LTS** (skip 1.46) | **Deadline:** 1.45 ends December 2026 | After the 2026-11-03 Loftia launch, once 1.47.0 is out (due November 2026) |
+| 2 | MediaWiki | **1.47.2 LTS** | Done 2026-12-27 | 1.47 is supported until November 2029 | — |
 | 3 | Postgres (Matrix; Zitadel dropped, retired) | 16.15 | **17** | Low: 16 is supported to 2028-11 | Any quiet hour in the next six months |
 | 4 | Node (animal-search) | — | — | Not on ace any more: the app moved to Coolify on 2026-10-25 and its image is built upstream | — |
 | 5 | Valkey (Hydrodactyl, MediaWiki, test panel) | 8.1.10 | **9.1** | Low: 8.1 still gets fixes | With the next panel maintenance |
@@ -82,6 +82,8 @@ Ground rules for every step:
 
 ## 2. MediaWiki 1.45 → 1.47 LTS
 
+> **Done 2026-12-27.** Switched from 1.45.10 to 1.47.2 with 1 min 47 s of downtime. Data checksums matched, all 797 pages render, and email, the captcha widget, jobs and the sitemap work. The pre-switch dump is in `/root/pre-mw147-20261227/`, the old tree in `/mw/html.bak-1.45.10`. The steps below are kept as a record and for rolling back.
+
 **Why 1.47, not 1.46.**
 
 | Release | Supported until |
@@ -92,31 +94,37 @@ Ground rules for every step:
 
 MediaWiki supports upgrading straight from 1.39 or newer, so 1.45 → 1.47 is one step. That avoids a second upgrade six months after the Loftia launch.
 
-**Compatibility (checked against 1.46; recheck for 1.47):**
+**Rehearsed 2026-12-27 with 1.47.2** in an isolated pod (no internet, so no email) on a copy of the database. Production was not touched.
 
-- Every non-bundled extension has a `REL1_46` branch: Wikibase, CreateUserPage, CSS, Interwiki, NewUserMessage, OAuth, StopForumSpam, UserMerge. Use the `REL1_47` branches when they exist.
-- Citizen declares `MediaWiki >= 1.43`. The deployed copy is 3.0.0 and upstream is 3.24.0, so update it in the same window. The custom Loftia skin declares `>= 1.43`; test it.
-- None of the settings that 1.46 removes or changes are set in `LocalSettings.php`, `LaunchSettings.php` or `PrelaunchSettings.php` (`$wgSVGConverter`, `$wgLogos['1.5x']`, `$wgAPIRequestLog`, `$wgBlockTargetMigrationStage`, `$wgEnableSpecialMute`, `$wgEnableUserEmailMuteList`, `$wgThumbLimits`).
+- `update.php` took 2 s with no errors. It drops columns (`rev_sha1`, `ar_sha1`, `rc_type`, `il_to`), so it is one-way: 1.45.10 answers 500 on the upgraded database.
+- All 797 wikitext, template, module, file and Wikibase pages were rendered on 1.45.10 and 1.47.2 (empty cache) and compared. Text, images, tables and categories match, except for `Alpha NDA`: it uses raw `<h2>`/`<h3>` tags, which Parsoid leaves out of the contents list. Change them to `== Heading ==`.
+- Parsoid is the default parser in 1.47. The footer says "Page was rendered with Parsoid". To go back to the old parser: `$wgUseParsoidParser = false;` (not rehearsed).
+- Login, editing, Lua, Math, syntax highlighting, Wikibase, uploads, VisualEditor, the job runner and the sitemap work. So do all seven skins.
+- Not covered: OAuth logins from other apps, sending email, and Turnstile sign-up (they need the internet). Test these after the switch.
+- PHP 8.3 and MariaDB 11.4 already meet the 1.47 minimums (8.3, 10.11). None of the removed settings are used.
+- Interwiki is no longer a separate extension (it is part of core), so seven add-on extensions are staged, not eight.
 
-**Steps (the method used for 1.45.6 on 2026-10-24):**
+**What was staged** in `/mw/mediawiki-1.47.2` (gpg-verified tarball, `REL1_47` extensions, Citizen 3.25.2, Loftia skin, settings).
 
-1. Download the signed 1.47.x tarball and verify it with gpg.
-2. Stage `/mw/mediawiki-1.47.x` from the tarball, plus:
-   - the three settings files;
-   - the eight non-bundled extensions at `REL1_47`;
-   - the Citizen (latest) and Loftia skins;
-   - `resources/assets/{assets,loftia.png,loftia-logo-colored.png}`.
-3. Smoke-test against the live database from a throwaway container in the `mediawiki` pod.
-   - The `upgrade.loftiawiki.org` staging pod cannot reach the database, because it lives at `127.0.0.1` inside the production pod.
-   - Use `podman run --pod mediawiki` with the phpredis install from `mediawiki-docker.nix`, then `php -S 127.0.0.1:8899`.
-   - Check Main_Page, Special:Version, Special:UserLogin, `load.php` (no `/* exception */`) and `api.php`.
-4. Make the wiki read-only (`$wgReadOnly`). Stop `podman-mediawiki`. Move `html` → `html.bak-1.45.6` and the staged tree → `html`.
-5. Set `version` and `dockerImage` to 1.47 (`nix-prefetch-docker`). Rebuild. Run `php maintenance/run.php update --quick` in the container. Lift read-only.
+**Switch:**
 
-**Rollback:**
+1. Set `version` and `upgradeVersion` to `1.47.2` in `mediawiki.nix`, and in both image blocks:
+   - `imageDigest = "sha256:a5a3f3c044ab95a8a73e98c6f8a6b35b3940b2c5ae546812c3e147ef0f7f1bad"`
+   - `hash = "sha256-r63hFA1XbzYXtAZy53j9gj4tXriz9mbqnqy3QabYg6E="`
+   - `finalImageTag = "1.47.2-fpm-alpine"`
 
-- Move `html.bak-1.45.6` back and pin 1.45.6.
-- Restore the `mediawiki` database from that window's dump: schema changes from `update.php` are not reversible.
+   Build with `nixos-rebuild build` before going on.
+2. `systemctl stop podman-mediawiki`, then dump the `mediawiki` database and check that the dump ends in "Dump completed".
+3. Copy the three settings files and `sitemap/` from `/mw/html` again, in case they changed. Move `html` → `html.bak-1.45.10` and `mediawiki-1.47.2` → `html`.
+4. `bash scripts/ace-rebuild.sh switch`. Wait until `php -m` in the container lists `redis`. Pages can fail until the next step is done.
+5. `podman exec -u www-data -w /var/www/html mediawiki php maintenance/run.php update --quick`
+6. Check `/`, `/Crafting`, `/Special:Version`, a login, an edit, an upload, email and sign-up.
+
+**Rollback (rehearsed: restore took 2 s, checksums matched):** edits made after the switch are lost.
+
+1. `systemctl stop podman-mediawiki`. Move `html` away and `html.bak-1.45.10` back.
+2. Drop and recreate the `mediawiki` database (`utf8mb4`), then load the dump from step 2. The restore is required, not optional.
+3. Flush the wiki's Valkey, revert `mediawiki.nix` to 1.45.10 and rebuild.
 
 ---
 
