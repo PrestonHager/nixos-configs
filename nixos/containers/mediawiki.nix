@@ -19,23 +19,23 @@ let
     # Set homelab.mediawiki.enableUpgrade = true; it also turns on the
     # upgrade.loftiawiki.org vhost, its /etc/hosts entry and its probe.
     enableUpgrade = config.homelab.mediawiki.enableUpgrade;
-    upgradeVersion = "1.45.10";
-    version = "1.45.10";
+    upgradeVersion = "1.47.2";
+    version = "1.47.2";
     # Run nix-shell -p nix-prefetch-docker --run "nix-prefetch-docker --image-name mediawiki --image-tag <VERSION>-fpm-alpine"
     # then paste the nix data below when upgrading version
     dockerImage = {
       imageName = "mediawiki";
-      imageDigest = "sha256:e7c95e2e2019051514f92a22287932ab0cfdf36d9d140234ad3e62b173b20c30";
-      hash = "sha256-oyz8u3kjEC/+eeeAbe8atqs+qaF7gR73mpLGOPSlRcY=";
+      imageDigest = "sha256:a5a3f3c044ab95a8a73e98c6f8a6b35b3940b2c5ae546812c3e147ef0f7f1bad";
+      hash = "sha256-r63hFA1XbzYXtAZy53j9gj4tXriz9mbqnqy3QabYg6E=";
       finalImageName = "mediawiki";
-      finalImageTag = "1.45.10-fpm-alpine";
+      finalImageTag = "1.47.2-fpm-alpine";
     };
     upgradeDockerImage = {
       imageName = "mediawiki";
-      imageDigest = "sha256:e7c95e2e2019051514f92a22287932ab0cfdf36d9d140234ad3e62b173b20c30";
-      hash = "sha256-oyz8u3kjEC/+eeeAbe8atqs+qaF7gR73mpLGOPSlRcY=";
+      imageDigest = "sha256:a5a3f3c044ab95a8a73e98c6f8a6b35b3940b2c5ae546812c3e147ef0f7f1bad";
+      hash = "sha256-r63hFA1XbzYXtAZy53j9gj4tXriz9mbqnqy3QabYg6E=";
       finalImageName = "mediawiki";
-      finalImageTag = "1.45.10-fpm-alpine";
+      finalImageTag = "1.47.2-fpm-alpine";
     };
   };
   # Valkey requires a password. It is generated once on the host (no nix-secrets entry)
