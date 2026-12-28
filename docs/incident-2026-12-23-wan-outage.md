@@ -100,50 +100,8 @@ Read-only commands run on Astracap at 21:58 MST on 23 Dec:
 
 ### Owner steps on the router (I can't apply these)
 
-1. **Send router and switch logs to ace**, so the next reload doesn't destroy the evidence:
-   ```text
-   configure terminal
-    ntp server 192.168.5.5
-    ! or a public pool, e.g. ntp server 0.pool.ntp.org, if ace isn't serving NTP
-    clock timezone MST -7 0
-    service timestamps log datetime localtime msec show-timezone
-    logging buffered 64000 informational
-    logging host 192.168.5.5
-    logging trap informational
-   end
-   write memory
-   ```
-   (Same `logging host` on Astraquasar.)
-2. **Auto-heal the WAN on Astracap** with IP SLA plus EEM. If both `1.1.1.1` and `8.8.8.8` are unreachable for 3 minutes, bounce `Gi0/0` (fresh DHCP and ARP, the same effect as tonight's reload without dropping the LAN) and log it:
-   ```text
-   ip sla 10
-    icmp-echo 1.1.1.1 source-interface GigabitEthernet0/0
-    frequency 30
-   ip sla schedule 10 life forever start-time now
-   ip sla 11
-    icmp-echo 8.8.8.8 source-interface GigabitEthernet0/0
-    frequency 30
-   ip sla schedule 11 life forever start-time now
-   track 10 ip sla 10 reachability
-   track 11 ip sla 11 reachability
-   track 12 list boolean or
-    object 10
-    object 11
-    delay down 180 up 30
-   event manager applet WAN-AUTOHEAL
-    event track 12 state down
-    action 1.0 syslog priority errors msg "WAN unreachable 3 min - bouncing Gi0/0"
-    action 2.0 cli command "enable"
-    action 3.0 cli command "show dhcp lease | append flash:wan-heal.log"
-    action 4.0 cli command "configure terminal"
-    action 5.0 cli command "interface GigabitEthernet0/0"
-    action 6.0 cli command "shutdown"
-    action 7.0 wait 5
-    action 8.0 cli command "no shutdown"
-    action 9.0 cli command "end"
-   end
-   write memory
-   ```
+1. **Send router and switch logs to ace.** Done on Astracap on 2026-12-27, with NTP and the MST/MDT time zone; see [Astracap](network-astracap-router.md#wan-auto-reset-logging-and-time). Astraquasar still needs `logging host 192.168.5.5` and NTP.
+2. **Auto-heal the WAN on Astracap.** Done on 2026-12-27, with event manager applets only. The IP SLA and `track` version first proposed here cannot work: the `ipbasek9` license has no `ip sla icmp-echo`.
 3. **Next time, before rebooting anything**, capture this from `ssh astracap` (it takes 30 seconds and settles the root cause):
    `show logging`, `show dhcp lease`, `show ip interface brief`, `show ip route 0.0.0.0`, `ping 10.0.0.1`, `ping 1.1.1.1 source Gi0/0`, `show ip nat statistics`, `show processes cpu history`.
 4. **Consider putting the Xfinity gateway in bridge mode** so Astracap gets the public IP directly. That removes the double NAT and the second DHCP/firmware layer that is the most likely culprit. Note that static NAT and the WAN-address logic in `coolify-edge-nat` and the AbuseIPDB allowlist would need checking afterwards.
@@ -163,4 +121,4 @@ Read from ace's probes and read-only `show` commands on Astracap at 18:06 MST on
 - In the 24 Dec outage the gateway itself was unreachable, so the break was between Astracap and the gateway, not at the ISP.
 - A new *public* IP on the gateway does not change Astracap's `10.0.0.x` lease, and Astracap cannot see it. It does make public DNS stale: nothing on ace updates the `ip1.lc1.nm.us` A record.
 - A stale lease is still unproven, because the power cycle cleared the router's state again. The flaps also fit a rebooting gateway or a bad cable or port.
-- The owner steps under Remediation (syslog, NTP, auto-heal) had not been applied.
+- Later on 27 Dec, syslog to ace, NTP and the WAN auto-reset were set up on Astracap. The auto-reset is a mitigation: if the gateway itself is down, resetting the port will not bring it back.

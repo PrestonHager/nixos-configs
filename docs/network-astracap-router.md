@@ -116,6 +116,25 @@ write memory
 
 After this `prestonh` also lands at `Astracap#` directly. Verify from ace by running the NAT job's `ExecStart` (see `systemctl cat coolify-edge-nat`) with `--dry-run --recheck 0` once an app publishes a port, or check the `Astracap#` prompt with `ssh -F <the unit's COOLIFY_EDGE_ROUTER_SSH_CONFIG> astracap`.
 
+## WAN auto-reset, logging and time
+
+Set up on 2026-12-27 after the [WAN outages](incident-2026-12-23-wan-outage.md). It lives only in the router's config, not in Nix.
+
+| Piece | What it does |
+|-------|--------------|
+| `WAN-AUTOHEAL` (EEM applet) | Every 4 minutes pings `1.1.1.1`, then `8.8.8.8`. If both fail four checks in a row, a minute apart, it runs `WAN-BOUNCE`. It repeats for as long as the WAN is down. |
+| `WAN-BOUNCE` (EEM applet) | Appends the clock, DHCP lease, ARP and interface state to `flash0:wan-heal.log`, shuts `Gi0/0` for 5 seconds for a fresh lease and ARP, then logs whether the WAN came back. The LAN stays up. |
+| Syslog | To ace, UDP 514: `/var/log/cisco-syslog/cisco.log`. The router's own buffer is 64000 bytes. |
+| NTP | `162.159.200.1` and `162.159.200.123` (Cloudflare), time zone MST/MDT |
+
+Tested on 2026-12-27 with an unreachable target: the reset took the WAN down for about 12 seconds.
+
+- See resets: `grep WAN-BOUNCE /var/log/cisco-syslog/cisco.log` on ace, `more flash0:wan-heal.log` on the router.
+- Reset by hand: `event manager run WAN-BOUNCE`.
+- Turn it off, for example before working on the modem: `configure terminal`, then `no event manager applet WAN-AUTOHEAL`.
+- Config from before this change: `flash0:pre-autoheal-20261227.cfg`.
+- `ipbasek9` has no `ip sla icmp-echo`, and EEM counters and contexts do not carry over between runs here, so each run does all its checks itself.
+
 ## Hardware / software
 
 - **Model:** CISCO2911/K9 (4× GE + 1× channelized T1/E1 port)
