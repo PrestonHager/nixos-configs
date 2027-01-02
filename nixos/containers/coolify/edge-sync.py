@@ -81,6 +81,9 @@ PODMAN = os.environ.get("PODMAN", "podman")
 SSH = os.environ.get("SSH", "ssh")
 MANAGED_NODES = set(os.environ.get("COOLIFY_EDGE_NODES", "").split())
 ZONES = [z.lower().strip(".") for z in os.environ.get("COOLIFY_EDGE_ZONES", "").split()]
+ALLOW_EXTERNAL_DOMAINS = os.environ.get("COOLIFY_EDGE_ALLOW_EXTERNAL_DOMAINS", "0") == "1"
+EXT_HOST_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$")
+IPV4_RE = re.compile(r"^\d{1,3}(?:\.\d{1,3}){3}$")
 BLOCKED_PORTS = {int(p) for p in os.environ.get("COOLIFY_EDGE_BLOCKED_PORTS", "").split()}
 WAN_INTERFACE = os.environ.get("COOLIFY_EDGE_WAN_INTERFACE", "GigabitEthernet0/0")
 ROUTER_SSH_CONFIG = os.environ.get("COOLIFY_EDGE_ROUTER_SSH_CONFIG", "")
@@ -235,10 +238,13 @@ def denied(host):
     if host in ZONES:
         return "zone apex"
     zone = max((z for z in ZONES if host.endswith("." + z)), key=len, default=None)
-    labels = host[: -len(zone) - 1].split(".") if zone else host.split(".")
-    for label in labels:
-        if label in DENY_LABELS:
-            return f"reserved label {label!r}"
+    # Only enforce reserved labels (www, login, admin, ...) inside our own zones;
+    # external Coolify app domains like www.secretmissions.net are allowed.
+    if zone:
+        labels = host[: -len(zone) - 1].split(".")
+        for label in labels:
+            if label in DENY_LABELS:
+                return f"reserved label {label!r}"
     return None
 
 
@@ -303,7 +309,9 @@ def serve(args):
             if url.path != "/ask":
                 return self.reply(404, "not found")
             domain = urllib.parse.parse_qs(url.query).get("domain", [""])[0].lower().strip(".")
-            if not domain or len(domain) > 253 or not in_zones(domain):
+            if not domain or len(domain) > 253 or not EXT_HOST_RE.match(domain) or IPV4_RE.match(domain):
+                return self.reply(403, "invalid domain")
+            if not in_zones(domain) and not ALLOW_EXTERNAL_DOMAINS:
                 return self.reply(403, "zone not allowed")
             reason = denied(domain)
             if reason:

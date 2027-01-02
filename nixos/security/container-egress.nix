@@ -33,6 +33,8 @@ let
 
   isV6 = a: lib.hasInfix ":" a.address;
 
+  bridges = lib.unique cfg.bridges;
+
   setup = ipt: blocked: allows: ''
     ${ipt} -N DOCKER-USER 2>/dev/null || true
     for c in ${dispatch} ${egress} ${drop}; do
@@ -44,10 +46,10 @@ let
     ${ipt} -A ${drop} -j DROP
 
     ${ipt} -A ${dispatch} -m conntrack --ctstate RELATED,ESTABLISHED -j RETURN
-    ${lib.concatMapStrings (b: "${ipt} -A ${dispatch} -i ${b} -j ${egress}\n") cfg.bridges}
+    ${lib.concatMapStrings (b: "${ipt} -A ${dispatch} -i ${b} -j ${egress}\n") bridges}
     # Container to container (same or another Docker network): Docker's own
     # DOCKER/isolation rules decide.
-    ${lib.concatMapStrings (b: "${ipt} -A ${egress} -o ${b} -j RETURN\n") cfg.bridges}
+    ${lib.concatMapStrings (b: "${ipt} -A ${egress} -o ${b} -j RETURN\n") bridges}
     ${lib.concatMapStrings (allowRule ipt) allows}
     ${lib.concatMapStrings (d: "${ipt} -A ${egress} -d ${d} -j ${drop}\n") blocked}
 
@@ -58,7 +60,7 @@ let
     # cannot duplicate; position 1 puts it ahead of allowedTCPPorts.
     ${lib.optionalString cfg.blockHostAccess (lib.concatMapStrings (b:
       "${ipt} -I nixos-fw 1 -i ${b} -m conntrack --ctstate NEW -j nixos-fw-refuse\n"
-    ) cfg.bridges)}
+    ) bridges)}
   '';
 
   teardown = ipt: ''

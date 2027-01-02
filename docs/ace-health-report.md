@@ -1,257 +1,186 @@
-# Ace Server Health Report
+# Network & Ace Health Report
 
-> **Historical snapshot from 2026-06-26. Do not use it as current status.** It has not been re-run since. Known to be out of date as of Oct 2026:
->
-> - **Coolify** now runs on ace ([Coolify on ace](./coolify.md)); it is missing from every table below.
-> - **`upgrade.loftiawiki.org`** is now LAN-only by design and exists only while an upgrade is enabled, so its HTTP 403 from off-LAN is expected, not "degraded".
-> - Versions moved on: **Grafana 13.2.4** (not 13.0.2), **Zitadel / Zitadel Login 4.19.5** (not 4.15.0).
->
-> For live state use Grafana (blackbox probes, *Ace Service Versions*) or re-run the probes on ace.
+**Generated:** 2026-12-30 22:55 MST  
+**Primary host:** `ace` (`192.168.5.5`)  
+**NixOS:** `27.05.20261228.c4761e9` (Axolotl)  
+**Kernel:** `7.3.4` running (`7.4` built — reboot required)  
+**Branch / HEAD:** `main` @ `1f102be` *(working tree dirty with uncommitted changes from 2026-12-30)*  
+**Uptime / load:** 48 days · load `0.62, 0.96, 1.15` (48 logical CPUs)  
+**Resources:** 31 GiB RAM (10 GiB used, 20 GiB available) · 31 GiB swap (405 MiB used) · `/` 48% used (1.8 TiB free) · `/boot` 12% used · `/stor` 2% used (1.3 TiB free)
 
-**Generated:** 2026-06-26 (MDT)  
-**Host:** ace (`192.168.5.5`)  
-**NixOS:** 26.11.20260531.331800d (Zokor)  
-**Config branch:** `dell-poweredge-r730xd`  
-**Uptime:** (re-check on ace after deploy)  
-
-> **Note:** This report is a point-in-time snapshot. Matrix Synapse is **enabled** in config (`hosts/ace/default.nix` imports `nixos/matrix.nix`) as of 2026-06-26; re-run probes on ace to refresh HTTP/container status.
+> **Note:** Point-in-time snapshot generated directly from `ace` (Prometheus, Grafana Alertmanager, systemd, Podman, DNS, TLS, and direct HTTP/ICMP probes). Replaces the retired 2026-06-26 snapshot.
 
 ---
 
 ## 1. Executive Summary
 
-| Category | Count | Details |
+| Category | Count | Summary |
 |----------|------:|---------|
-| **Healthy** | 24+ | Core infra, app stacks, LAN DNS, Technitium DoH/DoT, **Matrix/Synapse** |
-| **Degraded** | 4 | Nextcloud warnings, MediaWiki upgrade vhost, elevated load metric |
-| **Down / broken** | 0 | — |
-| **Not configured** | 3 | Forgejo, Spacetime/Sui (commented out in flake) |
+| **Healthy LAN hosts** | 5 | `astracap`, `ace`, `crux`, `mars` (+ `ace-iDRAC`, `mars-iDRAC`) |
+| **Critical / Down (active)** | 1 | **`elara` (`192.168.5.8`)** unreachable (ICMP, SSH, Wings, SFTP, `node_exporter`) |
+| **Offline (expected)** | 3 | `nova` (disconnected), `zenith` (planned), `sally` + `sally-iDRAC` (planned) |
+| **Prometheus scrape targets** | 58 / 62 up | Only `elara` (`active`) + `nova`/`zenith`/`sally` down |
+| **Blackbox probes** | 42 / 50 passing | Only `elara` (`active`) + `nova`/`zenith`/`sally` failing |
+| **Grafana active alerts** | 7 | 3 critical (`elara`), 4 warning (`elara` scrape, `ace`+`mars` git drift, `crux` WAN hairpin) |
+| **Ace containers** | 47 running, 0 unhealthy | All 7 pods running (stale `mediawiki-upgrade` removed) |
+| **Ace failed units** | 0 system / 0 user | Broken 2024 `prestonh/tmux.service` disabled & archived |
+| **Monitored service versions** | 16 / 28 current | 1 patch, 4 minor, 7 major DB/cache lags |
 
-**Overall:** Ace is **operational** for production workloads (Nextcloud, Grafana, Zitadel, Pterodactyl, Jellyfin, Vaultwarden, **Matrix**, LAN DNS).
-
-**System resources:** 31 GiB RAM (23 GiB available), `/` 17% used (2.9 TiB free), `/stor` 1% used.
-
----
-
-## 2. Per-Service Status
-
-| Service | URL | Status | Notes / Errors |
-|---------|-----|--------|----------------|
-| **Caddy** | — | ✅ Healthy | `active`; 0 failed systemd units; H1/H2/H3 enabled |
-| **Grafana** | https://grafana.prestonhager.com | ✅ Healthy | HTTP 200 `/login`; OAuth/Zitadel button present; `/api/health` DB ok (v13.0.2) |
-| **Prometheus** | https://prometheus.prestonhager.com | ✅ Healthy | HTTP 403 (auth expected); direct `/-/healthy` OK |
-| **node_exporter** | `:9100` | ✅ Healthy | `active` |
-| **blackbox_exporter** | `:9115` | ✅ Healthy | `active`; probing vhosts every 15s |
-| **ace-health-exporter** | — | ✅ Healthy | Timer `active`; metrics exported; 1 warning (load), 0 critical |
-| **Zitadel** | https://zitadel.prestonhager.com | ✅ Healthy | HTTP 302; OIDC discovery returns `issuer: https://zitadel.prestonhager.com` |
-| **Zitadel DB** | — | ✅ Healthy | Container running |
-| **Zitadel Login** | — | ✅ Healthy | Container running (v4.15.0) |
-| **Nextcloud** | https://cloud.prestonhager.com | ✅ Healthy | HTTP 200; v34.0.0.12 installed (2026-06-27 upgrade from 31.0.14.1) |
-| **Nextcloud DB** | — | ✅ Healthy | Running |
-| **Nextcloud Redis** | — | ✅ Healthy | Running |
-| **Nextcloud ClamAV** | — | ✅ Healthy | ClamAV 1.5.2/28023; `podman-nextcloud-clamav` active |
-| **Nextcloud notify_push** | — | ✅ Healthy | Active; push endpoint responding; slow DB pool acquire warning in logs |
-| **Technitium DNS** | https://dns.prestonhager.com | ✅ Healthy | Primary LAN DNS on **192.168.5.5:53**; web console HTTP 200; **DoH/DoT verified** (see §3) |
-| **LanCache** | — | ➖ Disabled | Removed from `containers/default.nix` (slowed DNS) |
-| **Jellyfin** | https://jellyfin.prestonhager.com | ✅ Healthy | HTTP 302; container `(healthy)` |
-| **Vaultwarden** | https://vault.prestonhager.com | ✅ Healthy | HTTP 200 |
-| **WG Portal** | https://wg.prestonhager.com | ✅ Healthy | HTTP 301; metrics vhost HTTP 403 (expected) |
-| **Pterodactyl Panel** | https://panel.prestonhager.com | ✅ Healthy | HTTP 200 |
-| **Pterodactyl Test** | https://test.panel.prestonhager.com | ✅ Healthy | HTTP 200 |
-| **MediaWiki** | https://loftiawiki.org | ✅ Healthy | HTTP 301 |
-| **MediaWiki (com)** | https://loftiawiki.com | ✅ Healthy | HTTP 301 |
-| **MediaWiki upgrade** | https://upgrade.loftiawiki.org | ⚠️ Degraded | HTTP 403 |
-| **Matrix / Synapse** | https://matrix.prestonhager.com | ✅ Healthy (config) | Synapse enabled via `nixos/matrix.nix` on ace; verify `:6167` and SSO after rebuild |
-| **Forgejo / Phorge / Spacetime / Sui** | — | ➖ N/A | Commented out in `containers/default.nix` / `caddy/default.nix` |
+**Overall:** Core infrastructure and all production apps on `ace` and `mars` are **healthy and serving traffic**. The only active outage is **`elara` (`192.168.5.8`)** (ARP `FAILED`, needs physical check). All software-fixable findings from the earlier 21:52 MST snapshot have been resolved (see §9); remaining items are `elara`, git commit/push on `ace` (+ `mars` drift), pending kernel `7.4` reboot, `wg-portal` sops `From:` address, and planned DB/cache upgrades.
 
 ---
 
-## 3. DNS Stack Results
+## 2. Whole-Network Host Status
 
-### Authoritative / LAN DNS (Technitium on `:53`)
-
-Queries against `@192.168.5.5`:
-
-| Hostname | Result |
-|----------|--------|
-| `cloud.prestonhager.com` | CNAME → `cloud.internal.prestonhager.com` → **192.168.5.5** |
-| `grafana.prestonhager.com` | CNAME → `grafana.internal.prestonhager.com` → **192.168.5.5** |
-| `zitadel.prestonhager.com` | CNAME → `ace.internal.prestonhager.com` → **192.168.5.5** |
-| `dns.prestonhager.com` | CNAME → `dns.internal.prestonhager.com` → **192.168.5.5** |
-| `ace.internal.prestonhager.com` | **192.168.5.5** |
-| `crux.lc1.nm.us.prestonhager.com` | CNAME → `crux.internal.prestonhager.com` → **192.168.5.6** |
-
-### Internal paths
-
-| Path | Port | Status |
-|------|------|--------|
-| Technitium loopback | `127.0.0.1:5353` | ✅ Listening |
-| Technitium web/API | `127.0.0.1:5380` | ✅ HTTP 200 |
-| Technitium on bond0 | `192.168.5.5:53` | ✅ Active (primary LAN DNS) |
-
-### DNS-over-HTTPS (DoH)
-
-| Check | Result |
-|-------|--------|
-| `POST https://dns.prestonhager.com/dns-query` | ✅ **HTTP 200** (DNS wire query returns valid response) |
-| Backend `127.0.0.1:8053` | ✅ **Listening** (Technitium container) |
-
-Caddy reverse-proxies `/dns-query` → `127.0.0.1:8053` (`nixos/caddy/technitium.nix`); `technitium-sync-protocols.service` enables the DoH backend via Technitium API.
-
-### DNS-over-TLS (DoT)
-
-| Check | Result |
-|-------|--------|
-| `:853` on ace | ✅ **Listening** (`0.0.0.0:853`, Technitium container) |
-| TLS handshake to `dns.prestonhager.com:853` | ✅ **Let's Encrypt** cert for `dns.prestonhager.com` (verified 2026-06-06) |
-
-### DoH/DoT deployment (verified)
-
-`nixos/containers/technitium-protocols.nix` is imported from `nixos/containers/technitium.nix` on ace (repo path `nixos/containers/technitium-protocols.nix`). It defines `technitium-sync-tls-cert` and `technitium-sync-protocols` to export the Caddy LE cert to PKCS#12 and enable DoH/DoT via Technitium API:
-
-- PFX at `/stor/technitium/certs/dns.prestonhager.com.pfx` ✅
-- Caddy cert for `dns.prestonhager.com` ✅
-- `technitium-sync-protocols.service` and `technitium-sync-tls-cert.service` **active (exited)** ✅
+| Host | IP | Role / Lifecycle | Ping | Kernel | Uptime | CPU | Mem | Disk `/` | Notes |
+|------|----|------------------|------|--------|--------|----:|----:|---------:|-------|
+| **astracap** | `192.168.5.1` | Router (Cisco) · active | ✅ UP | — | — | — | — | — | BGP session for AbuseIPDB **Established** (10,000 prefixes) |
+| **ace** | `192.168.5.5` | Central server (R730xd) · active | ✅ UP | `7.3.4` (`7.4` built) | 48.0 d | 2.3% | 35.0% | 49.8% | Reboot pending; working tree dirty |
+| **crux** | `192.168.5.6` | Hydrodactyl Wings node · active | ✅ UP | `6.18.55` | 56.7 d | 2.7% | 7.7% | 41.4% | External WAN probe blind (hairpin NAT warning) |
+| **mars** | `192.168.5.15` | Coolify deploy server (R410) · active | ✅ UP | `6.18.55` | 59.2 d | 4.5% | 18.0% | 12.9% | Git config drift alert active |
+| **elara** | `192.168.5.8` | Hydrodactyl Wings node · **active** | ❌ **DOWN** | — | — | — | — | — | `:22`, `:443`, `:2022`, `:9100` all unreachable (3 critical alerts) |
+| **nova** | `192.168.5.7` | Wings node · disconnected | ➖ DOWN | — | — | — | — | — | Expected (physically disconnected) |
+| **zenith** | `192.168.5.9` | Wings node · planned | ➖ DOWN | — | — | — | — | — | Expected (not installed yet) |
+| **sally** | `192.168.5.16` | PowerEdge R320 · planned | ➖ DOWN | — | — | — | — | — | Expected (not connected yet) |
+| **ace-iDRAC** | `192.168.5.10` | OOB management · active | ✅ UP | — | — | — | — | — | — |
+| **mars-iDRAC** | `192.168.5.11` | OOB management · active | ✅ UP | — | — | — | — | — | — |
+| **sally-iDRAC** | `192.168.5.12` | OOB management · planned | ➖ DOWN | — | — | — | — | — | Expected |
 
 ---
 
-## 4. Failed Systemd Units
+## 3. Active Grafana Alerts (7)
 
-```
-0 loaded units listed.
-```
-
-All 26 `podman-*` container units are **active/running**.
-
-Core host services:
-
-| Unit | State |
-|------|-------|
-| `caddy` | active |
-| `prometheus-node-exporter` | active |
-| `prometheus-blackbox-exporter` | active |
-| `ace-health-exporter.timer` | active (oneshot service runs on schedule) |
-| `technitium-sync-protocols` | active (exited) |
+| Severity | Alert | Target | Detail |
+|----------|-------|--------|--------|
+| **critical** | Ace service probe failed | `elara` (`192.168.5.8:22`) | SSH management unreachable |
+| **critical** | Ace service probe failed | `elara` (`192.168.5.8:443`) | Wings HTTPS unreachable |
+| **critical** | Ace service probe failed | `elara` (`192.168.5.8:2022`) | Wings SFTP unreachable |
+| **warning** | Ace Prometheus scrape target down | `elara` (`192.168.5.8:9100`) | `node-hosts` scrape failing |
+| **warning** | NixOS git config drift detected | `ace` | `/etc/nixos` has uncommitted changes (ahead/behind 0) |
+| **warning** | NixOS git config drift detected | `mars` | Uncommitted changes or divergence reported by `mars` |
+| **warning** | Ace external probe cannot reach the WAN path | `crux` | Expected when probing WAN IP from inside LAN without hairpin NAT |
 
 ---
 
-## 5. Container Issues
+## 4. Ace Services & HTTPS Probes
 
-### Running (all expected stacks up)
+All vhosts probed from `ace` (loopback `/etc/hosts`):
 
-26 podman systemd units active. Key containers: `grafana`, `prometheus`, `nextcloud` (+ db/redis/clamav/notify-push), `zitadel` (+ db/login), `technitium`, `jellyfin`, `vaultwarden`, `wg-portal`, `pterodactyl` (+ db/redis), `pterodactyl-test` (+ db/redis), `mediawiki` (+ db/redis/upgrade).
+| Service | Hostname | HTTP | Access | Notes |
+|---------|----------|-----:|--------|-------|
+| **Grafana** | `grafana.prestonhager.com` | `302` (`200` `/api/health`) | LAN/VPN + Keycloak | v13.4.1; restricted to LAN/VPN-only on 2026-12-30; fixed stale netavark DNAT `502` on 2026-12-30 |
+| **Prometheus** | `prometheus.prestonhager.com` | `302` | LAN/VPN | v3.17.0; `58/62` targets up |
+| **Keycloak** | `keycloak.prestonhager.com` | `302` | LAN/VPN (+ bridge back-channel) | Reverted to LAN/VPN-only on 2026-12-30; `/health/ready` `UP` |
+| **Coolify** | `coolify.prestonhager.com` | `302` | LAN/VPN (+ `/webhooks/*`, CI `/api/*`) | v4.7.13; reverted to LAN/VPN-only; team 0 renamed to *Preston's Personal Team* |
+| **Onboarding GUI** | `onboard.prestonhager.com` | `302` (`200` `/healthz`) | LAN/VPN + Keycloak `admin` | New one-step user/VPN onboarding tool (AES-256 ZIP / PGP email) |
+| **Dashboard** | `dash.prestonhager.com` | `302` | LAN/VPN | Running on `:8092` |
+| **Nextcloud** | `cloud.prestonhager.com` | `302` (`200` `/login`) | Public + Keycloak | v35.0.4.3; fixed nested `memegen`/`forms` `500` on 2026-12-30 |
+| **Vaultwarden** | `vault.prestonhager.com` | `200` | Public (`/admin` LAN) | v1.38.0 |
+| **WG Portal** | `wg.prestonhager.com` | `301` | LAN/VPN | v2.4.0; `wg0` active on UDP `:51825` |
+| **WG Metrics** | `metrics.wg.prestonhager.com` | `404` | LAN/VPN | Expected on `/` (metrics path only) |
+| **Technitium DNS** | `dns.prestonhager.com` | `200` | LAN/VPN (+ DoH `/dns-query`) | v15.6.2; DoH `POST` `200`, DoT `:853` valid LE cert |
+| **Jellyfin** | `jellyfin.prestonhager.com` | `302` | Public | v12.4 |
+| **Hydrodactyl Panel** | `panel.prestonhager.com` | `200` | Public | v6.4.2; PHP perf checks all `1` |
+| **Hydrodactyl Test** | `test.panel.prestonhager.com` | `200` | LAN/VPN | v6.4.2; PHP perf checks all `1` |
+| **Matrix / Synapse** | `matrix.prestonhager.com` | `302` | Public (`/_synapse/admin` LAN) | v1.167.1; `:6167/health` `OK` |
+| **Server Docs** | `serverdocs.prestonhager.com` | `200` | LAN/VPN | Serving this report |
+| **Homelab Homepage** | `homelab.prestonhager.com` | `200` | Public | Extensionless URLs enabled (`/guide`, `/brand`, `/privacy`, `/terms`; legacy `.html` → `301`) |
+| **Homebridge** | `homebridge.prestonhager.com` | `302` | LAN/VPN | — |
+| **MCP Servers** | `mcp.prestonhager.com` | `404` | LAN/VPN / bridges | Expected on `/` |
+| **Service Update** | `update.prestonhager.com` | `404` | Public (GET read-only) | Expected on `/` |
+| **MediaWiki** | `loftiawiki.org` / `.com` | `200` / `301` | Public | v1.47.2 LTS |
 
-### Exited (stale / harmless)
+### Coolify Apps (deployed on `mars`)
 
-| Container | Status | Notes |
-|-----------|--------|-------|
-| `nextcloud-aio-domaincheck` | Exited (0) | Leftover from old AIO setup |
-| `ea1304e2a55c-infra` | Exited (0), 10 months | Orphan pod infra |
-| `clever_panini` | Exited (0), 9 months | Orphan container |
-
-No **unhealthy** containers reported (`podman ps --filter health=unhealthy` empty).
-
-### Recent restarts / log notes
-
-- **Nextcloud stack** restarted during last ~2h (likely `nixos-rebuild switch`); now serving traffic (desktop client sync observed in logs).
-- **Grafana** restarted ~18 min before check; healthy.
-- **Zitadel** restarted ~51 min before check; healthy.
-- **notify_push:** WARN slow DB connection acquire (>2s threshold) — monitor if persistent.
-- **Historical (2026-06-06):** Caddy 502 for `matrix.prestonhager.com` before Synapse was enabled — resolved by importing `nixos/matrix.nix` on ace.
-
----
-
-## 6. Application-Specific Checks
-
-### Grafana
-- Login page: HTTP 200
-- OAuth: **Zitadel** sign-in button present
-- Health: `database: ok`, version 13.0.2
-
-### Zitadel
-- OIDC: `/.well-known/openid-configuration` returns valid JSON with `https://zitadel.prestonhager.com` issuer
-- Login UI v2 loads (legacy `environment.json` path returns 404 — expected for v2 UI)
-
-### Nextcloud
-```
-installed: true
-version: 34.0.0.12
-maintenance: false
-needsDbUpgrade: false
-```
-Setup checks: mostly passing; **14 errors in logs** since rebuild; **whiteboard WebSocket** not configured (non-critical); push service OK.
-
-### Technitium
-- Web console: running
-- API reachable on `:5380`
-- Protocol sync (DoH port 8053, DoT port 853): **active** (verified 2026-06-06)
-
-### ClamAV (Nextcloud antivirus)
-- Version 1.5.2, signatures current (Jun 6 2026)
-
-### ace-version-check (service versions)
-
-Six-hourly timer exports installed vs upstream semver to `/var/lib/node-exporter-textfile/ace_versions.prom`. Grafana dashboard **Ace Service Versions** (`ace-versions`) and update alerts consume `ace_service_version_*` metrics.
-
-Monitored services include Grafana, **Prometheus**, Nextcloud (+ `nextcloud-mariadb`, `nextcloud-redis`, `nextcloud-clamav`), Zitadel, Matrix Synapse, Technitium, Jellyfin, Vaultwarden, Caddy, Pterodactyl panel (+ `pterodactyl-mariadb`, `pterodactyl-redis`), and notify_push. Prometheus version is read from the Podman image tag or the local `:9090/api/v1/status/buildinfo` API.
-
-### ace-health-exporter (Prometheus textfile)
-```
-ace_health_exporter_up 1
-ace_health_warnings 1
-ace_health_critical 0
-ace_health_finding{level="warn",component="load",message="1m load is x CPU count (48) — elevated"}
-```
-Load average ~0.85 on 48 logical CPUs — actual load is low; metric wording may be misleading.
+| App | Hostname | Status | Notes |
+|-----|----------|--------|-------|
+| Animal Search (prod) | `animal-search.apps.prestonhager.com` | ✅ `200` | — |
+| Animal Search (staging) | `staging.animal-search.apps.prestonhager.com` | ✅ `200` | — |
+| LaTeX Collaborative Editor (prod) | `latex.prestonhager.com` | ✅ `200` | Fixed 2026-12-30: removed stale `prestonhager.github.io` record; `coolify-edge-dns` now points LAN DNS to `ace.internal.prestonhager.com` |
+| LaTeX Collaborative Editor (staging) | `staging.latex.apps.prestonhager.com` | ✅ `200` | — |
+| Missions | `missions.apps.prestonhager.com` | ✅ `200` | `aidenh` scoped to `Missions` (`root`) |
 
 ---
 
-## 7. HTTP/HTTPS Probe Summary
+## 5. DNS & TLS
 
-Probed from ace via loopback (`--resolve …:443:127.0.0.1`):
-
-| URL | HTTP | Interpretation |
-|-----|-----:|----------------|
-| grafana.prestonhager.com/login | 200 | OK |
-| zitadel.prestonhager.com/ | 302 | OK (redirect to login) |
-| cloud.prestonhager.com/ | 302 | OK (redirect to login) |
-| dns.prestonhager.com/ | 200 | OK (Technitium console) |
-| prometheus.prestonhager.com/ | 403 | OK (auth required) |
-| jellyfin.prestonhager.com/ | 302 | OK |
-| vault.prestonhager.com/ | 200 | OK |
-| wg.prestonhager.com/ | 301 | OK |
-| metrics.wg.prestonhager.com/ | 403 | OK (restricted) |
-| panel.prestonhager.com/ | 200 | OK |
-| test.panel.prestonhager.com/ | 200 | OK |
-| matrix.prestonhager.com/ | 200 / 302 | OK when Synapse up (re-probe on ace) |
-| loftiawiki.org/ | 301 | OK |
-| loftiawiki.com/ | 301 | OK |
-| upgrade.loftiawiki.org/ | 403 | ⚠️ Restricted |
+- **Technitium authoritative LAN DNS (`192.168.5.5:53`):** All `lan-dns-prober` checks passing (`grafana`, `cloud`, `dns`, `keycloak`, `ace.internal` → `192.168.5.5`).
+- **DoH (`https://dns.prestonhager.com/dns-query`):** `POST` DNS wire query returns HTTP `200`.
+- **DoT (`127.0.0.1:853`):** Valid Let's Encrypt cert for `CN=dns.prestonhager.com` (`Dec 2 2026` – `Mar 2 2027`).
+- **Resolved findings (2026-12-30):**
+  1. **`latex.prestonhager.com` (LAN zone):** Removed stale `latex = "prestonhager.github.io";` from `nixos/containers/technitium-zones.nix` (`publicSerial` `2026123002`); `coolify-edge-dns` added `latex.prestonhager.com` → `ace.internal.prestonhager.com` (`HTTP 200`).
+  2. **`keycloak.prestonhager.com` (public Cloudflare DNS):** Deleted the public CNAME record (`663f32e2ec44636e857a6d8bafc2effb`) since Keycloak is LAN/VPN-only. *(Kept `coolify.prestonhager.com` for GitHub webhooks and Actions `/api/*`.)*
+  3. **`grafana.prestonhager.com` (public Cloudflare DNS):** Deleted the public CNAME record (`e66f846a7717897cdf606334b156214a`) and removed Grafana from `scripts/ace-external-probe-push.sh` after restricting Grafana to LAN/VPN-only.
 
 ---
 
-## 8. Recommendations / Open Items
+## 6. Systemd, Containers & Networking
 
-### High priority
-1. **Re-run health probes on ace** after Matrix deploy and docs-site changes to refresh this report.
-
-### Medium priority
-2. **Nextcloud post-rebuild** — Review log errors via `occ log:watch` or admin log viewer; confirm ClamAV scanning and notify_push stable after restart.
-3. **Clean stale containers** — Remove `nextcloud-aio-domaincheck`, `clever_panini`, old infra pods.
-
-### Low priority
-4. **MediaWiki upgrade vhost** — Investigate HTTP 403 on `upgrade.loftiawiki.org` if that instance should be publicly reachable.
-5. **ace-health load warning** — Review `server-health.sh` threshold logic on 48-core host (0.85 load is not elevated).
-6. **IDS / security monitoring** — Follow phased plan in `docs/security-ids-plan.md` (Phase 1: audit logging + Loki; complements Grafana blackbox alerts above).
+- **Failed system units:** `0`
+- **Failed user units (`prestonh`):** `0` *(disabled & archived broken 2024 `tmux.service`)*
+- **Running containers:** `47`, **unhealthy:** `0`
+- **Pods:** 7/7 running (`pterodactyl`, `pterodactyl-test`, `matrix-pod`, `nextcloud`, `grafana-pod`, `keycloak-pod`, `mediawiki`) — stale `mediawiki-upgrade` pod removed.
+- **Netavark DNAT rules (`inet netavark`):** `32` live rules, **0 stale duplicates** (stale `10.88.1.95:3000` rules for Grafana `:8082` were removed on 2026-12-30).
+- **Host health exporter (`ace_health.prom`):** `ace_health_exporter_up = 1`, `ace_health_warnings = 0`, `ace_health_critical = 0`.
+- **Loki / Alloy / Suricata:**
+  - `loki.service`: active (2 days uptime, serving queries; labels `filename`, `host`, `job`, `service_name`).
+  - `alloy.service`: active (`promtail.service` inactive — superseded by Alloy).
+  - `suricata.service`: active.
 
 ---
 
-## Appendix: Config Sources (expected services)
+## 7. Security, Backups & Automation
 
-From `nixos/containers/default.nix` + `nixos/caddy/default.nix` on branch `dell-poweredge-r730xd`:
+| Check | Status | Last Run / State |
+|-------|--------|------------------|
+| **Local Restic backup** (`restic-backups-local`) | ✅ OK | `2026-12-30 03:44 MST` (~18 h ago) |
+| **Nightly nixpkgs update** (`ace-nixpkgs-update`) | ✅ OK | `2026-12-30 04:50 MST` (`c4761e9`); will skip while `/etc/nixos` is dirty |
+| **Pending reboot** (`ace_reboot_required`) | ⚠️ Pending | Running kernel `7.3.4`, built kernel `7.4` |
+| **AIDE integrity check** (`aide-check.timer`) | ✅ OK | Last result `success` (`2026-12-30 11:54 MST`) |
+| **ClamAV** (`podman-nextcloud-clamav`) | ✅ OK | `1.5.4/28226` (signatures `2026-12-30 06:25 UTC`) |
+| **AbuseIPDB BGP blackhole** | ✅ OK | Synced `2026-12-30 19:32 MST`; **10,000** prefixes announced; BGP **Established** |
+| **Coolify edge timers** (`routes`, `dns`, `nat`, `ask`) | ✅ OK | Running every minute; `result=success` |
+| **Coolify Keycloak role sync** | ✅ OK | Every 5 min; preserves `team_user.access` JSON grants |
+| **Monthly secret rotation** (`ace-secret-rotate`) | ✅ OK | **7 / 7 succeeded** (`technitium-pfx`, `valkey-hydrodactyl`, `valkey-nextcloud`, and `valkey-mediawiki` re-run & verified `1` on `2026-12-30`; next scheduled `2027-01-03 03:14 MST`) |
 
-**Enabled containers:** Grafana, Jellyfin, MediaWiki, Nextcloud, Prometheus, Pterodactyl (+ test), Vaultwarden, WG Portal, Technitium, Zitadel, **Matrix (Synapse + Postgres)**
+---
 
-**Enabled Caddy vhosts:** Jellyfin, Matrix, Technitium/DoH, Grafana, MediaWiki, Nextcloud, Prometheus, Pterodactyl, Vaultwarden, WG Portal, Zitadel, **serverdocs** (LAN-only)
+## 8. Service Versions (`ace_versions.prom`)
 
-**Disabled / commented:** Forgejo, Phorge, SpacetimeDB, Sui, Nextcloud AIO
+- **Current (16):** `caddy 2.11.9`, `coolify 4.7.13`, `grafana 13.4.1`, `grafana-image-renderer 5.12.15`, `hydrodactyl-panel 6.4.2`, `jellyfin 12.4`, `matrix-synapse 1.167.1`, `mediawiki 1.47.2`, `nextcloud 35.0.4`, `notify_push 1.5.1`, `nextcloud-whiteboard 2.1.3`, `prometheus 3.17.0`, `pushgateway 1.11.4`, `technitium 15.6.2`, `vaultwarden 1.38.0`, `wg-portal 2.4.0`.
+- **Patch behind (1):** `nextcloud-clamav` (`1.5.4` → `1.5.5`).
+- **Minor behind (4):** `nextcloud-redis` (`8.10.3` → `8.12.2`), `hydrodactyl-redis` / `hydrodactyl-test-redis` / `mediawiki-redis` (`9.1.3` → `9.2.2`).
+- **Major behind (7, DB/cache engines):** `coolify-postgres` (`15.20` → `19.0`), `matrix-postgres` (`17.12` → `19.0`), `coolify-redis` (`7.4.12` → `8.12.2`), `nextcloud-mariadb` / `hydrodactyl-mariadb` (`12.3.3` → `13.1.2`), `hydrodactyl-test-mariadb` / `mediawiki-mariadb` (`11.4.13` → `13.1.2`).
+
+---
+
+## 9. Changes Applied on 2026-12-30
+
+1. **Grafana `502` resolved:** Removed 8 stale `inet netavark` DNAT rules pointing port `8082` to dead IP `10.88.1.95:3000`; live `10.88.1.107:3000` rules restored access immediately.
+2. **Home Manager / Nixpkgs aligned:** Updated `home-manager` input in `flake.lock` from `26.11` to `27.05` (`92be9b82`), eliminating evaluation warnings for `dylanh` and `prestonh`.
+3. **Nextcloud `500` resolved:** Unnested half-extracted `custom_apps/memegen` and `custom_apps/forms` directories and ran `occ upgrade` (`memegen` → `2.1.0`, `forms` → `5.4.6`).
+4. **Access hardening:** Reverted `keycloak.prestonhager.com` and `coolify.prestonhager.com` Caddy configs to LAN/tailnet/VPN-only (preserving existing back-channel/webhook/CI carve-outs).
+5. **Coolify RBAC:** Renamed team `0` to *Preston's Personal Team*, removed `aidenh` from `coolify_admin`, and scoped `aidenh` to full access (`root`) on `Missions` only via `team_user.access`.
+6. **Homelab site clean URLs:** Removed `.html` extensions on `homelab.prestonhager.com` with `301` redirects from legacy `.html` paths.
+7. **Onboarding GUI (`onboard.prestonhager.com`):** Deployed LAN/VPN-only, Keycloak `admin`-gated one-step user provisioning tool with editable team presets, automatic `wg-portal` peer creation, encrypted email delivery (AES-256 ZIP via `7zz` or PGP via `gpg`, `From: admin@prestonhager.com`), and Hager Homelab favicon.
+8. **App Launcher (`keycloak.prestonhager.com/`):** Deployed group-filtered Homelab App Launcher on `127.0.0.1:8097` (shows `/admin/` and `onboard` only to `admin` members).
+9. **Coolify external domains & CNAME hint:** Enabled on-demand HTTP-01 TLS on Caddy's catch-all `"https://"` site (scoped Cloudflare DNS-01 to `ace`'s 25 own vhosts), enabled `COOLIFY_EDGE_ALLOW_EXTERNAL_DOMAINS`, and added declarative `serverCnameMap` callouts to Coolify's Add/Edit domain modals.
+10. **Health report remediation:** Fixed `latex.prestonhager.com` LAN DNS, deleted public Cloudflare CNAME for `keycloak.prestonhager.com`, rotated & verified all 4 previously failed secrets (`technitium-pfx`, `valkey-hydrodactyl`, `valkey-nextcloud`, `valkey-mediawiki`), removed exited `mediawiki-upgrade` pod, disabled/archived broken 2024 `prestonh/tmux.service`, and updated `ace-nixpkgs-update.sh` to update `home-manager` alongside `nixpkgs`.
+11. **Server Docs Mermaid maximize:** Added **⤢ Maximize** button with fullscreen pan/zoom viewer to all Mermaid charts.
+
+---
+
+## 10. Remaining Action Items
+
+### Critical (physical / hardware)
+1. **Investigate `elara` (`192.168.5.8`):** ARP entry is `FAILED` on `bond0`; check power, Ethernet cable, and Astraquasar switch port.
+
+### High (manual / maintenance window)
+2. **Commit & push `/etc/nixos` changes on `ace`** (and inspect `mars` git drift): Clears both `sec_git_drift` alerts and unblocks `ace-nixpkgs-update` nightly runs.
+3. **Reboot `ace` during a maintenance window:** Activates kernel `7.4` (currently running `7.3.4`).
+
+### Medium
+4. **Fix `wg-portal` SMTP `From:` address:** Update `from: Wireguard Portal <wg@prestonhager.com>` in `nix-secrets` (`secrets/containers/wg-portal-config.yaml`) to `admin@prestonhager.com` (or add `wg@prestonhager.com` as an iCloud+ alias).
+
+### Low
+5. **Plan minor/patch bumps** for `nextcloud-clamav` (`1.5.5`) and Valkey/Redis containers (`8.12.2` / `9.2.2`), and schedule major DB upgrades (`coolify-postgres`, `matrix-postgres`, MariaDB) as needed.

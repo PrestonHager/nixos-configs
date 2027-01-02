@@ -52,6 +52,8 @@ in
 {
   homelab.keycloak.clients.wg-portal = {
     name = "WireGuard Portal";
+    baseUrl = "https://wg.prestonhager.com";
+    alwaysDisplayInConsole = true;
     redirectUris = [ "https://wg.prestonhager.com/api/v0/auth/login/keycloak/callback" ];
     postLogoutRedirectUris = [ "https://wg.prestonhager.com/*" ];
     secret = { file = keycloakEnv; key = "WG_PORTAL_OIDC_CLIENT_SECRET"; };

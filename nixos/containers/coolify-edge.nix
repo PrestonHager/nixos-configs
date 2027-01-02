@@ -93,6 +93,11 @@ let
     # the Cloudflare DNS-01 token (acme-dns.nix), so only zones on that
     # Cloudflare account work. *.apps.prestonhager.com has its own wildcard site.
     COOLIFY_EDGE_ZONES = "prestonhager.com";
+    # Allow external custom domains (outside COOLIFY_EDGE_ZONES) configured on a
+    # Coolify app to receive on-demand HTTP-01 TLS certs without editing ace config.
+    # Only domains present in Coolify's DB are approved; DENY_HOSTS and reserved
+    # labels inside COOLIFY_EDGE_ZONES stay blocked.
+    COOLIFY_EDGE_ALLOW_EXTERNAL_DOMAINS = "1";
     # Never routed to Coolify: ace's own vhosts, and any name with one of these
     # labels below the zone (so an app cannot claim e.g. login.prestonhager.com
     # or admin.foo.prestonhager.com for phishing).

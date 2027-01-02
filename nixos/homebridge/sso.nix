@@ -69,6 +69,8 @@ in
     homelab.keycloak.groups = [ adminGroup ];
     homelab.keycloak.clients.${clientId} = {
       name = "Homebridge";
+      baseUrl = publicUrl;
+      consoleGroups = [ adminGroup ];
       redirectUris = [ "${publicUrl}/oauth2/callback" ];
       postLogoutRedirectUris = [ "${publicUrl}/*" ];
       secret = { file = envFile; key = "HOMEBRIDGE_OIDC_CLIENT_SECRET"; };

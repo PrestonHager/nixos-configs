@@ -17,6 +17,7 @@ let
   pluginName = p: p.passthru.homebridgePluginName or p.pname;
 
   tuyaPlatform = pkgs.callPackage ./plugins/tuya-platform.nix { };
+  hubspacePlatform = pkgs.callPackage ./plugins/hubspace-platform.nix { };
 
   # HAP child bridges (plugins run with "_bridge") take ports from this range.
   childBridgePorts = { start = 52100; end = 52149; };
@@ -52,6 +53,10 @@ in
         The npm name comes from passthru.homebridgePluginName, else pname.
         Plugins installed from the UI still work but are not managed here.
       '';
+    };
+
+    hubspace = {
+      enable = lib.mkEnableOption "the Hubspace cloud platform (homebridge-hubspace-platform)";
     };
 
     tuya = {
@@ -100,7 +105,9 @@ in
         };
       };
 
-      homelab.homebridge.plugins = lib.optional cfg.tuya.enable tuyaPlatform;
+      homelab.homebridge.plugins =
+        lib.optional cfg.hubspace.enable hubspacePlatform
+        ++ lib.optional cfg.tuya.enable tuyaPlatform;
 
       systemd.services.homebridge = {
         # The nixpkgs module turns on the UI's web terminal, a shell as the

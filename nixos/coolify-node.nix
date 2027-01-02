@@ -37,13 +37,17 @@ let
   privateV4 = [ "10.0.0.0/8" "172.16.0.0/12" "192.168.0.0/16" "100.64.0.0/10" "169.254.0.0/16" ];
   privateV6 = [ "fc00::/7" "fe80::/10" ];
 
-  ingressSetup = ipt: privates: aceRule: ''
+  lanPortRule = ipt: r:
+    "${ipt} -A ${ingress} -p ${r.proto} -m conntrack --ctorigdstport ${r.port} --ctdir ORIGINAL -j RETURN\n";
+
+  ingressSetup = ipt: privates: aceRule: lanPorts: ''
     ${ipt} -N DOCKER-USER 2>/dev/null || true
     ${ipt} -N ${ingress} 2>/dev/null || true
     ${ipt} -F ${ingress}
     ${ipt} -A ${ingress} ! -i ${cfg.lanInterface} -j RETURN
     ${ipt} -A ${ingress} -m conntrack --ctstate RELATED,ESTABLISHED -j RETURN
     ${aceRule}
+    ${lib.concatMapStrings (lanPortRule ipt) lanPorts}
     ${lib.concatMapStrings (s: "${ipt} -A ${ingress} -s ${s} -j DROP\n") privates}
     while ${ipt} -D DOCKER-USER -j ${ingress} 2>/dev/null; do :; done
     ${ipt} -I DOCKER-USER 1 -j ${ingress}
@@ -73,8 +77,25 @@ in
       description = ''
         The LAN interface. New connections arriving on it from private
         sources may reach published container ports only when they come from
-        ace to port 80 (the Coolify proxy).
+        ace to port 80 (the Coolify proxy), or match allowLanPorts.
       '';
+    };
+    allowLanPorts = lib.mkOption {
+      type = lib.types.listOf (lib.types.submodule {
+        options = {
+          proto = lib.mkOption {
+            type = lib.types.enum [ "tcp" "udp" ];
+            description = "Protocol (tcp or udp).";
+          };
+          port = lib.mkOption {
+            type = lib.types.str;
+            example = "25565:25599";
+            description = "Single port or iptables port range (start:end) allowed from private/LAN sources (e.g. game servers on a Wings+Coolify combo node).";
+          };
+        };
+      });
+      default = [ ];
+      description = "Optional published container ports reachable directly from LAN clients (useful when co-hosting Pterodactyl Wings game servers with Coolify).";
     };
   };
 
@@ -106,8 +127,9 @@ in
       iptables -N DOCKER-USER 2>/dev/null || true
       ${lib.concatMapStrings (r: "iptables -D DOCKER-USER ${r} 2>/dev/null || true\n") oldRules}
       ${ingressSetup "iptables" privateV4
-        "iptables -A ${ingress} -s ${aceIp} -p tcp -m conntrack --ctorigdstport 80 --ctdir ORIGINAL -j RETURN"}
-      ${lib.optionalString config.networking.enableIPv6 (ingressSetup "ip6tables" privateV6 "")}
+        "iptables -A ${ingress} -s ${aceIp} -p tcp -m conntrack --ctorigdstport 80 --ctdir ORIGINAL -j RETURN"
+        cfg.allowLanPorts}
+      ${lib.optionalString config.networking.enableIPv6 (ingressSetup "ip6tables" privateV6 "" cfg.allowLanPorts)}
     '';
     networking.firewall.extraStopCommands = ''
       ${ingressTeardown "iptables"}

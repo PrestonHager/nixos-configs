@@ -49,6 +49,11 @@ To turn the login off, set `homelab.homebridge.sso.enable = false`. The UI then 
 
 If the plugin imports values from `homebridge` at runtime, link `homebridge` into the plugin's `node_modules`, as the Tuya package does.
 
+Plugins currently packaged here:
+
+- `nixos/homebridge/plugins/hubspace-platform.nix` (`homebridge-hubspace-platform`, 2.1.9) — Hubspace cloud outlets (`homelab.homebridge.hubspace.enable`). Credentials stay in `/var/lib/homebridge/config.json`.
+- `nixos/homebridge/plugins/tuya-platform.nix` (`@0x5e/homebridge-tuya-platform`, 1.7.0-beta.58) — Tuya cloud pet feeder/camera (`homelab.homebridge.tuya.enable`).
+
 Plugins installed from the UI still work, but they are not managed here. The UI cannot update a Nix-built plugin, because the plugin lives in the read-only Nix store. Bump the version in the `.nix` file instead.
 
 Settings set in Nix (`services.homebridge.settings`) are merged into `config.json` on every start. Changes made in the UI to other fields are kept.

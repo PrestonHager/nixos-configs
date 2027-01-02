@@ -31,6 +31,7 @@
     # Matrix / wiki / docs / other Caddy vhosts on ace
     "serverdocs.prestonhager.com"
     "dash.prestonhager.com"
+    "onboard.prestonhager.com"
     "mcp.prestonhager.com"
     "homebridge.prestonhager.com"
     "homelab.prestonhager.com"

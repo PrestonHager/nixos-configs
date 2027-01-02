@@ -44,7 +44,16 @@ in
     }
 
     ${caddyLib.lanOnly ''
-      reverse_proxy http://127.0.0.1:9280
+      # Root and /launcher/* open the group-filtered Homelab App Launcher.
+      # All Keycloak paths (/realms/*, /admin/*, /resources/*, /js/*, ...) go
+      # straight to Keycloak.
+      @launcher path / /launcher/*
+      handle @launcher {
+        reverse_proxy http://127.0.0.1:8097
+      }
+      handle {
+        reverse_proxy http://127.0.0.1:9280
+      }
     ''}
   '';
 }

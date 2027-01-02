@@ -196,6 +196,8 @@ in
   # Login is limited to these groups by the plugin (Roles / AdminRoles).
   homelab.keycloak.clients.jellyfin = {
     name = "Jellyfin";
+    baseUrl = jellyfinPublicUrl;
+    consoleGroups = [ "jellyfin_user" "jellyfin_admin" ];
     redirectUris = [
       "${jellyfinPublicUrl}/sso/OID/redirect/${ssoProviderName}"
       "${jellyfinPublicUrl}/sso/OID/r/${ssoProviderName}"

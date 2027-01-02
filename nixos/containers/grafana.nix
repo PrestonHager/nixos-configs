@@ -117,6 +117,8 @@ in {
   # plus PKCE. The secret is in grafana-keycloak-env.
   homelab.keycloak.clients.grafana = {
     name = "Grafana";
+    baseUrl = "https://grafana.prestonhager.com";
+    consoleGroups = [ "grafana_admin" ];
     redirectUris = [ "https://grafana.prestonhager.com/login/generic_oauth" ];
     postLogoutRedirectUris = [ "https://grafana.prestonhager.com/login" ];
     secret = {

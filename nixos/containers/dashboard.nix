@@ -16,6 +16,8 @@ in
 {
   homelab.keycloak.clients.dashboard = {
     name = "Homelab Dashboard";
+    baseUrl = "https://dash.prestonhager.com";
+    consoleGroups = [ "dashboard_admin" ];
     redirectUris = [ "https://dash.prestonhager.com/auth/callback" ];
     postLogoutRedirectUris = [ "https://dash.prestonhager.com/" ];
     secret = {

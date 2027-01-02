@@ -45,6 +45,15 @@ let
   emailSettingsPhp = ./coolify/email-settings.php;
   applyRolesPhp = ./coolify/apply-roles.php;
   roleSyncJs = ./coolify/keycloak-role-sync.mjs;
+  cnameHintBlade = ./coolify/homelab-cname-hint.blade.php;
+  patchDomainsCnamePhp = ./coolify/patch-domains-cname.php;
+
+  # Hardcoded server (name or IP) -> public CNAME target shown in Coolify's
+  # Add/Edit domain modals. To add a new server (e.g. sally), add a line here.
+  serverCnameMap = {
+    mars = "ip1.lc1.nm.us.prestonhager.com";
+    "192.168.5.15" = "ip1.lc1.nm.us.prestonhager.com";
+  };
 
   # Run a store PHP file inside the coolify container with Laravel booted.
   # `artisan tinker <file>` exits 0 on an exception (and then reads a REPL
@@ -102,6 +111,8 @@ in
 
   homelab.keycloak.clients.coolify = {
     name = "Coolify";
+    baseUrl = "https://coolify.prestonhager.com";
+    consoleGroups = [ "coolify_admin" "coolify_member" ];
     redirectUris = [ "https://coolify.prestonhager.com/auth/oidc/callback" ];
     webOrigins = [ "https://coolify.prestonhager.com" ];
     secret = {
@@ -111,6 +122,20 @@ in
     # Coolify sends S256 PKCE; require it.
     settings.attributes."pkce.code.challenge.method" = "S256";
   };
+
+  virtualisation.oci-containers.containers.coolify = {
+    environment.COOLIFY_SERVER_CNAME_MAP = builtins.toJSON serverCnameMap;
+    volumes = [
+      "${cnameHintBlade}:/var/www/html/resources/views/homelab-cname-hint.blade.php:ro"
+    ];
+  };
+
+  systemd.services.coolify-domains-cname-hint = setupUnit "Inject homelab CNAME hint into Coolify's Domains modals" ''
+    trap '${podman} exec coolify rm -f /tmp/patch-domains-cname.php || true' EXIT
+    ${podman} cp ${patchDomainsCnamePhp} coolify:/tmp/patch-domains-cname.php
+    ${podman} exec -w /var/www/html coolify php /tmp/patch-domains-cname.php
+    ${podman} exec -w /var/www/html coolify php artisan view:clear
+  '';
 
   systemd.services.coolify-keycloak-oauth = setupUnit "Configure Coolify's Keycloak (OIDC) login"
     (tinker oauthSettingPhp "--env-file ${config.sops.secrets."coolify-keycloak-env".path}");

@@ -9,7 +9,7 @@ let
   publicZone = "prestonhager.com";
 
   internalSerial = "2026102701";
-  publicSerial = "2026110401";
+  publicSerial = "2026123002";
 
   # Authoritative LAN names under internal.prestonhager.com (edit here, then nixos-rebuild switch on ace).
   internalHosts = {
@@ -64,6 +64,7 @@ let
         "vpn"
         "serverdocs"
         "dash"
+        "onboard"
         "mcp"
         "homelab"
         "homebridge"
@@ -100,7 +101,6 @@ let
       dontgetgot = "d-7jli0nnhpl.execute-api.us-west-2.amazonaws.com";
       galactic = "prestonhager.github.io";
       knuckles = "prestonhager.github.io";
-      latex = "prestonhager.github.io";
       peachjar = "prestonhager.github.io";
       pmsm = "readthedocs.io";
       q = "prestonhager.github.io";

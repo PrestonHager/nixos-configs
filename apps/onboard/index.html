@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Member Onboarding · Hager Homelab</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <div class="brand">
+        <span class="dot"></span>
+        <span>Hager <span class="muted">Homelab</span> · Onboarding</span>
+      </div>
+      <div class="topbar-right">
+        <span class="badge vpn">LAN / VPN only</span>
+        <span id="me-label" class="muted small"></span>
+        <button id="logout-btn" type="button" class="btn btn-ghost btn-sm">Sign out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap main">
+    <div id="global-alert" class="alert hidden" role="alert"></div>
+
+    <nav class="tabs" role="tablist" aria-label="Sections">
+      <button type="button" class="tab active" data-tab="add">Add user</button>
+      <button type="button" class="tab" data-tab="users">Existing users</button>
+      <button type="button" class="tab" data-tab="teams">Coolify &amp; team presets</button>
+      <button type="button" class="tab" data-tab="servers">Add server</button>
+    </nav>
+
+    <!-- TAB 1: ADD USER -->
+    <section id="tab-add" class="panel">
+      <div class="panel-head">
+        <h1>Add a new homelab member</h1>
+        <p class="muted">Creates the Keycloak account, sends the activation email (or temporary password), assigns groups, and provisions Coolify access in one step. Follows the <a id="guide-link" href="https://homelab.prestonhager.com/guide" target="_blank" rel="noopener">member guide</a>.</p>
+      </div>
+
+      <div class="card preset-bar">
+        <div class="label-row">
+          <span class="eyebrow">Quick presets</span>
+          <span class="muted small">Click to prefill groups &amp; Coolify access</span>
+        </div>
+        <div id="preset-chips" class="chips"></div>
+      </div>
+
+      <form id="create-user-form" class="card form-grid">
+        <div class="section-title">1. Identity</div>
+        <div class="field">
+          <label for="f-username">Username <span class="req">*</span></label>
+          <input id="f-username" name="username" required pattern="^[a-z][a-z0-9-]{0,31}$" placeholder="e.g. aidenh" autocomplete="off">
+          <span class="hint">Linux login name (cannot be changed later): lowercase letters, digits, <code>-</code>.</span>
+        </div>
+        <div class="field">
+          <label for="f-email">Email <span class="req">*</span></label>
+          <input id="f-email" name="email" type="email" required placeholder="name@example.com" autocomplete="off">
+          <span class="hint">Used for invite email, password resets, and Google login matching.</span>
+        </div>
+        <div class="field">
+          <label for="f-first">First name</label>
+          <input id="f-first" name="firstName" placeholder="First" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="f-last">Last name</label>
+          <input id="f-last" name="lastName" placeholder="Last" autocomplete="off">
+        </div>
+
+        <div class="section-title">2. Account activation</div>
+        <div class="field full">
+          <label class="check-card">
+            <input id="f-send-invite" type="checkbox" checked>
+            <div>
+              <strong>Send Keycloak activation email</strong>
+              <span class="muted small">Sends a 24-hour link via iCloud+ SMTP to set a password and scan their TOTP authenticator QR code.</span>
+            </div>
+          </label>
+          <label class="check-card">
+            <input id="f-gen-pw" type="checkbox">
+            <div>
+              <strong>Also generate a one-time temporary password</strong>
+              <span class="muted small">Shown once on the next screen. Send separately from the username over a private channel.</span>
+            </div>
+          </label>
+        </div>
+
+        <div class="section-title">3. WireGuard VPN access (first device)</div>
+        <div class="field full">
+          <label class="check-card">
+            <input id="f-create-vpn" type="checkbox" checked>
+            <div>
+              <strong>Create WireGuard peer &amp; email encrypted config</strong>
+              <span class="muted small">Keeps <code>wg.prestonhager.com</code> LAN/VPN-only while emailing the user's first <code>.conf</code> encrypted via mandatory STARTTLS.</span>
+            </div>
+          </label>
+          <div id="vpn-options-box" class="subbox">
+            <div class="form-grid">
+              <div class="field">
+                <label for="f-vpn-peer">Device / peer name</label>
+                <input id="f-vpn-peer" placeholder="auto: &lt;username&gt;-laptop" autocomplete="off">
+              </div>
+              <div class="field">
+                <label for="f-vpn-enc">Encryption method</label>
+                <select id="f-vpn-enc">
+                  <option value="aes256_zip">AES-256 encrypted ZIP (passphrase shown once)</option>
+                  <option value="pgp">PGP public key (end-to-end encrypted)</option>
+                </select>
+              </div>
+              <div id="vpn-pgp-wrap" class="field full hidden">
+                <label for="f-vpn-pgp">Recipient's ASCII-armored PGP public key</label>
+                <textarea id="f-vpn-pgp" rows="4" placeholder="-----BEGIN PGP PUBLIC KEY BLOCK-----"></textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-title">4. Coolify access</div>
+        <div class="field full">
+          <div class="radio-row">
+            <label class="pill"><input type="radio" name="coolifyMode" value="none" checked> No Coolify</label>
+            <label class="pill"><input type="radio" name="coolifyMode" value="member"> Member (scoped projects)</label>
+            <label class="pill"><input type="radio" name="coolifyMode" value="admin"> Admin (all projects &amp; server)</label>
+          </div>
+          <div id="coolify-member-box" class="subbox hidden">
+            <div class="field inline-field">
+              <label for="f-coolify-level">Access level</label>
+              <select id="f-coolify-level">
+                <option value="root">Full access (root — create, deploy, env vars, delete)</option>
+                <option value="write">Write (change settings &amp; create resources)</option>
+                <option value="deploy">Deploy (deploy, start, stop, restart)</option>
+                <option value="read:sensitive">Read secrets (view logs &amp; env vars)</option>
+                <option value="read">Read only (secrets hidden)</option>
+              </select>
+            </div>
+            <div class="muted small mb-8">Select which projects this user can access on <code>mars</code>:</div>
+            <div id="coolify-project-checks" class="check-grid"></div>
+          </div>
+        </div>
+
+        <div class="section-title">5. Web apps &amp; services</div>
+        <div id="groups-apps" class="field full check-grid"></div>
+
+        <div class="section-title">6. Server SSH &amp; sudo (advanced / opkssh)</div>
+        <div id="groups-servers" class="field full check-grid"></div>
+
+        <div id="groups-other-wrap" class="field full hidden">
+          <div class="section-title">Other groups</div>
+          <div id="groups-other" class="check-grid"></div>
+        </div>
+
+        <div class="form-actions full">
+          <button id="submit-btn" type="submit" class="btn btn-primary">Create user &amp; provision access</button>
+          <button id="reset-btn" type="button" class="btn btn-ghost">Reset form</button>
+        </div>
+      </form>
+
+      <div id="result-card" class="card hidden">
+        <h2>User created</h2>
+        <ul id="result-steps" class="step-list"></ul>
+
+        <div id="temp-pw-box" class="callout warn hidden">
+          <div class="callout-head">
+            <strong>Temporary password (shown once)</strong>
+            <button id="copy-pw-btn" type="button" class="btn btn-sm btn-ghost">Copy password</button>
+          </div>
+          <code id="temp-pw-val" class="mono-block"></code>
+        </div>
+
+        <div id="vpn-pw-box" class="callout warn hidden">
+          <div class="callout-head">
+            <strong>VPN ZIP decryption passphrase (shown once)</strong>
+            <button id="copy-vpn-pw-btn" type="button" class="btn btn-sm btn-ghost">Copy passphrase</button>
+          </div>
+          <code id="vpn-pw-val" class="mono-block"></code>
+          <div class="muted small">Not included in the email. Send it separately over Signal, phone, or Vaultwarden Send.</div>
+        </div>
+
+        <div class="callout">
+          <div class="callout-head">
+            <strong>Handoff message</strong>
+            <button id="copy-handoff-btn" type="button" class="btn btn-sm btn-primary">Copy message</button>
+          </div>
+          <pre id="handoff-text" class="pre-box"></pre>
+        </div>
+
+        <div class="quick-links">
+          <a id="res-wg-link" class="btn btn-ghost" href="https://wg.prestonhager.com" target="_blank" rel="noopener">Open WireGuard Portal →</a>
+          <span class="muted small">Suggested peer name: <code id="res-wg-peer"></code></span>
+          <a id="res-kc-link" class="btn btn-ghost" href="#" target="_blank" rel="noopener">Open in Keycloak →</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: EXISTING USERS -->
+    <section id="tab-users" class="panel hidden">
+      <div class="panel-head">
+        <h1>Existing users</h1>
+        <p class="muted">Edit Keycloak groups, Coolify scoped project access, resend activation emails, or disable accounts.</p>
+      </div>
+      <div class="card table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>User</th>
+              <th>Email</th>
+              <th>Status</th>
+              <th>VPN</th>
+              <th>Coolify access</th>
+              <th>Groups</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="users-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 3: COOLIFY & TEAM PRESETS -->
+    <section id="tab-teams" class="panel hidden">
+      <div class="panel-head">
+        <h1>Coolify projects &amp; team presets</h1>
+        <p class="muted">Coolify 4.7 pins a deploy server (<code>mars</code>) to one team ID, so all projects share team 0 (<strong>Preston's Personal Team</strong>) and members receive project-scoped RBAC grants (<code>team_user.access</code>). Create logical team presets below to onboard new developers in one click.</p>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <h2>Coolify projects</h2>
+          <div id="coolify-projects-overview"></div>
+        </div>
+        <div class="card">
+          <h2>Team presets</h2>
+          <div id="presets-list"></div>
+          <hr class="sep">
+          <h3 id="preset-form-title">Add preset</h3>
+          <form id="preset-form" class="mini-form">
+            <input type="hidden" id="p-id">
+            <div class="field">
+              <label for="p-name">Preset / team name</label>
+              <input id="p-name" required placeholder="e.g. Game Dev">
+            </div>
+            <div class="field">
+              <label for="p-desc">Description</label>
+              <input id="p-desc" placeholder="Short note">
+            </div>
+            <div class="field">
+              <label for="p-cmode">Coolify role</label>
+              <select id="p-cmode">
+                <option value="none">None</option>
+                <option value="member" selected>Member (selected projects)</option>
+                <option value="admin">Admin (everything)</option>
+              </select>
+            </div>
+            <div id="p-member-wrap" class="mini-form">
+              <div class="field">
+                <label for="p-clevel">Coolify access level</label>
+                <select id="p-clevel">
+                  <option value="root">Full access (root)</option>
+                  <option value="write">Write</option>
+                  <option value="deploy">Deploy</option>
+                  <option value="read:sensitive">Read secrets</option>
+                  <option value="read">Read</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Coolify projects</label>
+                <div id="p-projects" class="check-grid"></div>
+              </div>
+            </div>
+            <div class="field">
+              <label>Keycloak groups (comma-separated)</label>
+              <input id="p-groups" placeholder="e.g. jellyfin_user, nextcloud_admin">
+            </div>
+            <div class="form-actions">
+              <button id="p-submit-btn" type="submit" class="btn btn-primary">Save preset</button>
+              <button id="p-cancel-btn" type="button" class="btn btn-ghost hidden">Cancel</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: ADD SERVER -->
+    <section id="tab-servers" class="panel hidden">
+      <div class="panel-head">
+        <h1>Provision a new NixOS server</h1>
+        <p class="muted">Generate flake-ready host configs, an expiring live-ISO bootstrap script (served LAN/VPN-only from <code>onboard.prestonhager.com</code>), exact <code>nixos-anywhere</code> commands, and a tailored integration checklist. See the <a href="https://serverdocs.prestonhager.com/shared/add-new-server.html" target="_blank" rel="noopener">add new server runbook</a>.</p>
+      </div>
+
+      <div class="card preset-bar">
+        <div class="label-row">
+          <span class="eyebrow">Onboard a planned / disconnected server</span>
+          <span class="muted small">Prefills reserved IP, hardware notes &amp; opens an interactive walkthrough</span>
+        </div>
+        <div id="srv-planned-grid" class="planned-grid"></div>
+      </div>
+
+      <div id="srv-walkthrough-card" class="card hidden">
+        <div class="label-row">
+          <div>
+            <span class="eyebrow">Live-ISO setup walkthrough</span>
+            <h2 id="srv-wt-title" style="margin:2px 0 0;">Setup guide</h2>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span id="srv-wt-progress" class="badge ok">0 / 7 done</span>
+            <button id="srv-wt-reset" type="button" class="btn btn-sm btn-ghost">Reset</button>
+          </div>
+        </div>
+        <div id="srv-wt-meta" class="muted small mb-8"></div>
+        <div id="srv-wt-notes" class="callout mb-8 hidden"></div>
+        <ol id="srv-wt-steps" class="wt-list"></ol>
+      </div>
+
+      <div class="card preset-bar">
+        <div class="label-row">
+          <span class="eyebrow">Node role presets</span>
+          <span class="muted small">Mix and match services below after picking a starting template</span>
+        </div>
+        <div id="srv-preset-chips" class="chips"></div>
+      </div>
+
+      <form id="srv-form" class="card form-grid">
+        <div class="section-title">1. Host identity &amp; network</div>
+        <div class="field">
+          <label for="s-hostname">Hostname <span class="req">*</span></label>
+          <input id="s-hostname" required pattern="^[a-z][a-z0-9-]{0,31}$" placeholder="e.g. vega" autocomplete="off">
+          <span class="hint">Lowercase DNS label used for <code>hosts/&lt;name&gt;/</code> and flake output <code>.#&lt;name&gt;</code>.</span>
+        </div>
+        <div class="field">
+          <label for="s-ip">Static IPv4 address <span class="req">*</span></label>
+          <input id="s-ip" required placeholder="e.g. 192.168.5.17" autocomplete="off">
+          <span id="s-ip-hint" class="hint">Used in Technitium DNS, monitoring, NFS, and firewall rules.</span>
+        </div>
+        <div class="field">
+          <label for="s-iface">LAN interface name</label>
+          <input id="s-iface" value="eno1" placeholder="eno1 or enp0s31f6" autocomplete="off">
+          <span class="hint">Verify on the live ISO with <code>ip -br link</code>.</span>
+        </div>
+        <div class="field">
+          <label for="s-gateway">Default gateway</label>
+          <input id="s-gateway" value="192.168.5.1" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="s-ns">Nameservers (space-separated)</label>
+          <input id="s-ns" value="192.168.5.5 1.1.1.1" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="s-idrac">iDRAC / OOB IPv4 (optional)</label>
+          <input id="s-idrac" placeholder="e.g. 192.168.5.13" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="s-lifecycle">Monitoring lifecycle</label>
+          <select id="s-lifecycle">
+            <option value="active" selected>active (alert on downtime)</option>
+            <option value="planned">planned (dashboard ready, no alerts)</option>
+            <option value="disconnected">disconnected</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="s-desc">Description / hardware note</label>
+          <input id="s-desc" placeholder="e.g. Dell OptiPlex 7050 — Wings + Coolify">
+        </div>
+
+        <div class="section-title">2. Bootloader &amp; disk layout (disko)</div>
+        <div class="field">
+          <label for="s-boot">Boot mode</label>
+          <select id="s-boot">
+            <option value="uefi" selected>UEFI (systemd-boot + 512M ESP)</option>
+            <option value="bios">Legacy BIOS (GRUB + 1M EF02, e.g. PowerEdge R410)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="s-swap">Swap partition</label>
+          <select id="s-swap">
+            <option value="8G" selected>8G</option>
+            <option value="16G">16G</option>
+            <option value="4G">4G</option>
+            <option value="none">none</option>
+          </select>
+        </div>
+        <div class="field full">
+          <label for="s-disk">Target disk (<code>/dev/disk/by-id/...</code>)</label>
+          <input id="s-disk" value="/dev/disk/by-id/REPLACE_WITH_DISK_BY_ID" autocomplete="off">
+          <span class="hint"><code>bootstrap.sh</code> lists exact <code>/dev/disk/by-id/</code> paths from the live ISO before formatting.</span>
+        </div>
+        <div class="field full">
+          <label class="check-card">
+            <input id="s-disko-enable" type="checkbox">
+            <div>
+              <strong>Keep <code>disko.enableConfig = true</code></strong>
+              <span class="muted small">Leave unchecked (recommended) so future <code>nixos-rebuild switch</code> runs never alter partitions; <code>nixos-anywhere</code> still reads <code>disko.devices</code>.</span>
+            </div>
+          </label>
+        </div>
+
+        <div class="section-title">3. Roles &amp; services</div>
+        <div class="field full check-grid">
+          <label class="check-item"><input id="sr-wings" type="checkbox" checked> Pterodactyl Wings node</label>
+          <label class="check-item"><input id="sr-coolify" type="checkbox" checked> Coolify deploy server</label>
+          <label class="check-item"><input id="sr-docker" type="checkbox" checked> Docker runtime</label>
+          <label class="check-item"><input id="sr-sso" type="checkbox" checked> Keycloak SSO logins</label>
+          <label class="check-item"><input id="sr-security" type="checkbox" checked> Security suite &amp; firewall</label>
+          <label class="check-item"><input id="sr-promtail" type="checkbox" checked> Promtail → Loki logs</label>
+          <label class="check-item"><input id="sr-nodeexp" type="checkbox" checked> Prometheus node_exporter</label>
+        </div>
+
+        <div id="srv-coolify-box" class="subbox full">
+          <div class="form-grid">
+            <div class="field">
+              <label for="so-cname">Coolify public CNAME target</label>
+              <input id="so-cname" value="ip1.lc1.nm.us.prestonhager.com">
+              <span class="hint">Shown in Coolify's Add/Edit domain modal via <code>serverCnameMap</code>.</span>
+            </div>
+            <div class="field">
+              <label for="so-lan-ports">LAN-reachable container ports (<code>allowLanPorts</code>)</label>
+              <textarea id="so-lan-ports" rows="2" placeholder="tcp:25565:25599&#10;udp:34197"></textarea>
+              <span class="hint">One rule per line (<code>proto:port</code> or <code>proto:start:end</code>). Needed on combo Wings+Coolify nodes if LAN players connect directly to game servers.</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="srv-wings-box" class="subbox full">
+          <div class="form-grid">
+            <div class="field">
+              <label for="so-wdomain">Wings TLS / Panel FQDN</label>
+              <input id="so-wdomain" placeholder="auto: &lt;hostname&gt;.lc1.nm.us.prestonhager.com">
+            </div>
+            <div class="field check-grid">
+              <label class="check-item"><input id="so-wmariadb" type="checkbox" checked> Local MariaDB</label>
+              <label class="check-item"><input id="so-wnfs" type="checkbox" checked> Mount NFS TLS certs</label>
+              <label class="check-item"><input id="so-wcifs" type="checkbox"> Install cifs-utils</label>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-title">4. Firewall, secrets &amp; bundle options</div>
+        <div class="field">
+          <label for="s-tcp">Extra TCP ports (space-separated)</label>
+          <input id="s-tcp" placeholder="e.g. 8080 9000">
+        </div>
+        <div class="field">
+          <label for="s-udp">Extra UDP ports (space-separated)</label>
+          <input id="s-udp" placeholder="e.g. 2456">
+        </div>
+        <div class="field">
+          <label for="s-ttl">Download link expiry</label>
+          <select id="s-ttl">
+            <option value="1">1 hour</option>
+            <option value="6" selected>6 hours</option>
+            <option value="24">24 hours</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="check-item mt-label"><input id="so-sops-hostonly" type="checkbox" checked> Host SSH key only for sops (no age keyFile)</label>
+          <label class="check-item"><input id="so-docker-prune" type="checkbox" checked> Weekly Docker autoPrune</label>
+        </div>
+        <div class="field full">
+          <label for="s-extra-keys">Additional root SSH public keys (optional, one per line)</label>
+          <textarea id="s-extra-keys" rows="2" placeholder="ssh-ed25519 AAAA... (bootstrap@homelab and root@ace are included automatically)"></textarea>
+        </div>
+
+        <div class="form-actions full">
+          <button id="srv-submit-btn" type="submit" class="btn btn-primary">Generate config &amp; bootstrap link</button>
+          <span class="muted small">Does not modify <code>/etc/nixos</code> or wipe disks.</span>
+        </div>
+      </form>
+
+      <div id="srv-result-card" class="card hidden">
+        <h2>Generated bundle for <code id="srv-res-host"></code></h2>
+        <div id="srv-warnings" class="callout warn hidden"></div>
+
+        <div class="callout">
+          <div class="callout-head">
+            <strong>1. On the NixOS live ISO (LAN / VPN only)</strong>
+            <button id="srv-copy-curl" type="button" class="btn btn-sm btn-primary">Copy curl</button>
+          </div>
+          <pre id="srv-cmd-curl" class="pre-box"></pre>
+          <div class="quick-links">
+            <a id="srv-dl-tar" class="btn btn-sm btn-ghost" href="#">Download .tar.gz bundle</a>
+            <a id="srv-dl-boot" class="btn btn-sm btn-ghost" href="#" target="_blank" rel="noopener">View bootstrap.sh</a>
+            <span id="srv-exp-label" class="muted small"></span>
+          </div>
+        </div>
+
+        <div class="callout">
+          <div class="callout-head">
+            <strong>2. Push config with <code>nixos-anywhere</code> (from <code>ace</code>)</strong>
+            <button id="srv-copy-anywhere" type="button" class="btn btn-sm btn-ghost">Copy command</button>
+          </div>
+          <pre id="srv-cmd-anywhere" class="pre-box"></pre>
+        </div>
+
+        <div class="callout">
+          <div class="callout-head">
+            <strong>Generated files preview</strong>
+            <button id="srv-copy-file" type="button" class="btn btn-sm btn-ghost">Copy current file</button>
+          </div>
+          <div id="srv-file-tabs" class="chips mb-8"></div>
+          <pre id="srv-file-preview" class="pre-box code-scroll"></pre>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Active download bundles &amp; reserved LAN IPs</h2>
+        <div class="two-col">
+          <div>
+            <h3>Active bootstrap links</h3>
+            <div id="srv-bundles-list" class="muted small">None active.</div>
+          </div>
+          <div>
+            <h3>Known homelab hosts</h3>
+            <div id="srv-known-hosts" class="small"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- EDIT USER MODAL -->
+  <div id="edit-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="edit-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="edit-title">Edit access</h2>
+        <button id="edit-close" type="button" class="btn btn-ghost btn-sm">Close</button>
+      </div>
+      <form id="edit-form">
+        <input type="hidden" id="e-uid">
+        <div class="section-title">Coolify access</div>
+        <div class="radio-row mb-8">
+          <label class="pill"><input type="radio" name="editCoolifyMode" value="none"> None</label>
+          <label class="pill"><input type="radio" name="editCoolifyMode" value="member"> Member (scoped)</label>
+          <label class="pill"><input type="radio" name="editCoolifyMode" value="admin"> Admin</label>
+        </div>
+        <div id="edit-coolify-member-box" class="subbox hidden">
+          <div class="field inline-field">
+            <label for="e-coolify-level">Access level</label>
+            <select id="e-coolify-level">
+              <option value="root">Full access (root)</option>
+              <option value="write">Write</option>
+              <option value="deploy">Deploy</option>
+              <option value="read:sensitive">Read secrets</option>
+              <option value="read">Read</option>
+            </select>
+          </div>
+          <div id="e-coolify-projects" class="check-grid"></div>
+        </div>
+        <div class="section-title">Keycloak groups</div>
+        <div id="e-groups" class="check-grid"></div>
+        <div class="form-actions mt-16">
+          <button type="submit" class="btn btn-primary">Save changes</button>
+          <button id="edit-cancel" type="button" class="btn btn-ghost">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- SEND VPN MODAL -->
+  <div id="vpn-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="vpn-modal-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="vpn-modal-title">Send encrypted WireGuard config</h2>
+        <button id="vpn-close" type="button" class="btn btn-ghost btn-sm">Close</button>
+      </div>
+      <form id="vpn-form" class="mini-form">
+        <input type="hidden" id="v-uid">
+        <div class="field">
+          <label for="v-peer">Device / peer name</label>
+          <input id="v-peer" required placeholder="e.g. aidenh-laptop">
+        </div>
+        <div class="field">
+          <label for="v-enc">Encryption method</label>
+          <select id="v-enc">
+            <option value="aes256_zip">AES-256 encrypted ZIP (passphrase shown once)</option>
+            <option value="pgp">PGP public key (end-to-end encrypted)</option>
+          </select>
+        </div>
+        <div id="v-pgp-wrap" class="field hidden">
+          <label for="v-pgp">Recipient's ASCII-armored PGP public key</label>
+          <textarea id="v-pgp" rows="4" placeholder="-----BEGIN PGP PUBLIC KEY BLOCK-----"></textarea>
+        </div>
+        <div id="v-result" class="callout warn hidden">
+          <div class="callout-head">
+            <strong id="v-result-title">Sent!</strong>
+            <button id="v-copy-pw" type="button" class="btn btn-sm btn-ghost hidden">Copy passphrase</button>
+          </div>
+          <div id="v-result-detail" class="small"></div>
+          <code id="v-result-pw" class="mono-block hidden"></code>
+        </div>
+        <div class="form-actions mt-16">
+          <button id="v-submit" type="submit" class="btn btn-primary">Create peer &amp; send encrypted email</button>
+          <button id="vpn-cancel" type="button" class="btn btn-ghost">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -116,7 +116,7 @@ run() {
   git merge -q --ff-only "origin/${branch}" || fail "local ${branch} has diverged from origin/${branch}"
 
   old_rev="$(locked_field rev)"
-  nix flake update "$INPUT" 2>&1 | tail -n 3 >&2 || fail "nix flake update ${INPUT} failed"
+  nix flake update "$INPUT" home-manager 2>&1 | tail -n 6 >&2 || fail "nix flake update ${INPUT} home-manager failed"
   new_rev="$(locked_field rev)"
   if [[ "$old_rev" == "$new_rev" ]]; then
     log "nixpkgs already at ${old_rev}"

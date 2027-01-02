@@ -59,13 +59,46 @@ in {
 
     services.caddy = {
       package = cfg.package;
-      globalConfig = lib.mkAfter ''
-        # Public resolvers for DNS-01 propagation checks. Ace uses Technitium
-        # (192.168.5.5) as primary resolver; authoritative prestonhager.com zone
-        # returns no _acme-challenge TXT (split horizon).
-        tls_resolvers 1.1.1.1 8.8.8.8
-        acme_dns cloudflare {env.CLOUDFLARE_API_TOKEN}
-      '';
+      # Keep dns cloudflare scoped to ace's own Cloudflare-managed vhosts
+      # (not globalConfig) so the catch-all "https://" site in caddy/coolify.nix
+      # can issue on-demand HTTP-01 certs for arbitrary external Coolify domains
+      # without hitting a Caddy automation-policy conflict.
+      virtualHosts = let
+        cloudflareHosts = [
+          "*.apps.prestonhager.com"
+          "cloud.prestonhager.com"
+          "coolify.prestonhager.com"
+          "crux.lc1.nm.us.prestonhager.com"
+          "dash.prestonhager.com"
+          "dns.prestonhager.com"
+          "elara.lc1.nm.us.prestonhager.com"
+          "grafana.prestonhager.com"
+          "homebridge.prestonhager.com"
+          "homelab.prestonhager.com"
+          "jellyfin.prestonhager.com"
+          "keycloak.prestonhager.com"
+          "loftiawiki.com"
+          "loftiawiki.org"
+          "matrix.prestonhager.com"
+          "mcp.prestonhager.com"
+          "metrics.wg.prestonhager.com"
+          "onboard.prestonhager.com"
+          "panel.prestonhager.com"
+          "prometheus.prestonhager.com"
+          "serverdocs.prestonhager.com"
+          "test.panel.prestonhager.com"
+          "update.prestonhager.com"
+          "vault.prestonhager.com"
+          "wg.prestonhager.com"
+        ];
+        cfTls = lib.mkBefore ''
+          tls {
+            dns cloudflare {env.CLOUDFLARE_API_TOKEN}
+            resolvers 1.1.1.1 8.8.8.8
+          }
+        '';
+      in
+      lib.genAttrs cloudflareHosts (_: { extraConfig = cfTls; });
     };
 
     systemd.services.caddy.serviceConfig = {

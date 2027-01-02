@@ -28,7 +28,6 @@ JOB="${PROBE_JOB:-external-http-probe}"
 #   probe_success == 0 (only present when probe_wan_path == 1)  -> real external failure
 #   probe_wan_path == 0 for 24h                                 -> probe is blind (hairpin)
 DEFAULT_TARGETS=(
-  "https://grafana.prestonhager.com/"
   "https://dns.prestonhager.com/"
   "https://cloud.prestonhager.com/"
   "https://panel.prestonhager.com/"

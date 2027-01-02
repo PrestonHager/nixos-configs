@@ -27,6 +27,7 @@
     ./serverdocs.nix
     ./homepage.nix
     ./dashboard.nix
+    ./onboard.nix
   ];
 
   # Enable the HTTP/HTTPS ports on the firewall

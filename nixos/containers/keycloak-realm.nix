@@ -73,6 +73,26 @@ let
         type = lib.types.listOf lib.types.str;
         default = [ ];
       };
+      baseUrl = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = null;
+        description = "Home URL linked from the Keycloak Account Console Applications menu.";
+      };
+      alwaysDisplayInConsole = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = "Show this app to every user in the Applications menu even without a client role.";
+      };
+      consoleGroups = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [ ];
+        description = ''
+          Groups that should see this client in Keycloak's Applications menu.
+          Creates a client role `access` and grants it to each listed group.
+          Do not use on clients whose protocol mappers turn client roles into
+          authorization claims (e.g. Nextcloud, which already maps `admin`).
+        '';
+      };
       groupsClaim = lib.mkOption {
         type = lib.types.bool;
         default = true;
@@ -98,7 +118,7 @@ let
   renderClient = name: c:
     lib.recursiveUpdate
       ({
-        inherit (c) clientId name publicClient redirectUris webOrigins;
+        inherit (c) clientId name publicClient redirectUris webOrigins alwaysDisplayInConsole;
         enabled = true;
         protocol = "openid-connect";
         standardFlowEnabled = true;
@@ -114,6 +134,9 @@ let
           ++ lib.optional c.groupsClaim "groups"
           ++ c.extraDefaultScopes;
       }
+      // lib.optionalAttrs (c.baseUrl != null) {
+        inherit (c) baseUrl;
+      }
       // lib.optionalAttrs (!c.publicClient) {
         clientAuthenticatorType = "client-secret";
       }
@@ -124,12 +147,38 @@ let
 
   smtp = cfg.smtp;
 
+  # Console visibility roles derived from clients.<name>.consoleGroups.
+  consoleRoleClients = lib.filterAttrs (_: c: c.consoleGroups != [ ]) cfg.clients;
+
+  consoleClientRoles = lib.mapAttrs (name: _: [{
+    name = "access";
+    description = "Show ${name} in the Keycloak Account Console Applications menu";
+  }]) consoleRoleClients;
+
+  # Map groupName -> { clientRoles.<clientId> = [ "access" ]; } merged cleanly
+  # with any explicit cfg.groupSettings.<groupName>.clientRoles.
+  consoleGroupNames = lib.unique (lib.concatLists (lib.mapAttrsToList (_: c: c.consoleGroups) consoleRoleClients));
+
+  allGroupNames = lib.unique (cfg.groups ++ lib.attrNames cfg.groupSettings ++ consoleGroupNames);
+
+  mergeGroup = name:
+    let
+      base = cfg.groupSettings.${name} or { };
+      extraClients = lib.mapAttrsToList (cid: _: cid)
+        (lib.filterAttrs (_: c: builtins.elem name c.consoleGroups) consoleRoleClients);
+      baseClientRoles = base.clientRoles or { };
+      mergedClientRoles = lib.foldl'
+        (acc: cid: acc // { ${cid} = lib.unique ((acc.${cid} or [ ]) ++ [ "access" ]); })
+        baseClientRoles
+        extraClients;
+    in
+    { inherit name; } // base // lib.optionalAttrs (mergedClientRoles != { }) { clientRoles = mergedClientRoles; };
+
   realmBase = {
     realm = kc.realm;
     enabled = true;
 
-    groups = map (name: { inherit name; } // (cfg.groupSettings.${name} or { }))
-      (lib.unique (cfg.groups ++ lib.attrNames cfg.groupSettings));
+    groups = map mergeGroup allGroupNames;
 
     clientScopes = [
       {
@@ -253,12 +302,22 @@ let
     }];
   };
 
-  realmImport = lib.foldl' lib.recursiveUpdate { } [
+  realmImportBase = lib.foldl' lib.recursiveUpdate { } [
     realmBase
     realmTestUser
     realmSmtp
     cfg.realmSettings
   ];
+
+  existingClientRoles = (realmImportBase.roles or { }).client or { };
+  mergedAllClientRoles = lib.foldl'
+    (acc: cid: acc // { ${cid} = (acc.${cid} or [ ]) ++ consoleClientRoles.${cid}; })
+    existingClientRoles
+    (lib.attrNames consoleClientRoles);
+
+  realmImport = realmImportBase // lib.optionalAttrs (mergedAllClientRoles != { }) {
+    roles = (realmImportBase.roles or { }) // { client = mergedAllClientRoles; };
+  };
 
   importFile = pkgs.writeText "keycloak-${kc.realm}-sync.json" (builtins.toJSON realmImport);
   # Used once the Google credentials in sops are real (the sync script picks).

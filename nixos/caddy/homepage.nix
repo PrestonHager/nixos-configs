@@ -23,8 +23,16 @@ in
     }
     @assets path /assets/* /style.css /site.js
     header @assets Cache-Control "public, max-age=3600"
+
+    # Clean URLs: redirect legacy .html URLs to extensionless paths.
+    @index_html path /index.html
+    redir @index_html / 301
+    @clean_html path_regexp clean ^/(guide|brand|privacy|terms)\.html$
+    redir @clean_html /{re.clean.1} 301
+
     encode zstd gzip
     root * ${homepageSite}
+    try_files {path} {path}/index.html {path}.html =404
     file_server
     handle_errors 404 {
       rewrite * /404.html

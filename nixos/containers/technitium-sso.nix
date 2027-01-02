@@ -81,6 +81,8 @@ in
 {
   homelab.keycloak.clients.technitium = {
     name = "Technitium DNS";
+    baseUrl = "https://dns.prestonhager.com";
+    consoleGroups = [ "technitium_admin" ];
     redirectUris = [ "https://dns.prestonhager.com/sso/callback" ];
     secret = { file = oidcEnvFile; key = "TECHNITIUM_OIDC_CLIENT_SECRET"; };
   };

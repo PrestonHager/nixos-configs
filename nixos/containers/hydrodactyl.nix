@@ -200,6 +200,8 @@ in
     (lib.mkIf (cfg.prod.flavor == "hydrodactyl" || cfg.test.flavor == "hydrodactyl") {
       homelab.keycloak.clients.${ssoClientId} = {
         name = "Game panel";
+        baseUrl = "https://panel.prestonhager.com";
+        consoleGroups = [ "pterodactyl_admin" ];
         redirectUris = [
           "https://panel.prestonhager.com/extensions/sociallogin/callback"
           "https://test.panel.prestonhager.com/extensions/sociallogin/callback"

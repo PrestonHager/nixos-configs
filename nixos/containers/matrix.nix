@@ -141,6 +141,8 @@ EOF
 in {
   homelab.keycloak.clients.matrix = {
     name = "Matrix";
+    baseUrl = "https://${matrixDomain}";
+    consoleGroups = [ "matrix_admin" ];
     redirectUris = [ "https://${matrixDomain}/_synapse/client/oidc/callback" ];
     secret = { file = config.sops.secrets."matrix-oauth-env".path; key = "KEYCLOAK_CLIENT_SECRET"; };
   };
