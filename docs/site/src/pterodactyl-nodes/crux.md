@@ -48,3 +48,9 @@ systemctl status wings docker
 journalctl -u wings -n 50
 dig @192.168.5.5 crux.lc1.nm.us.prestonhager.com +short   # expect 192.168.5.6
 ```
+
+## Latest review (2027-01-01)
+
+- **Healthy:** 0 failed units; `wings`, `docker` (3 game containers up 8 weeks), `mysql`, `prometheus`, `node_exporter`, `blackbox_exporter`, `alloy`, NFS mount, `aide-check`, and `nix-store --verify` all healthy.
+- **Action needed:** `/etc/nixos` is clean at `e1c8509` (**24 commits behind `origin/main`**), and kernel **`6.18.65`** is built while running **`6.18.55`** (uptime 58d 14h). Pull/rebuild and reboot in a maintenance window.
+- Full write-up: [Network & Fleet Review (2027-01-01)](../shared/network-review-2027-01-01.md#crux-19216856--dell-optiplex-7050-wings-node).

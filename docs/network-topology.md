@@ -15,7 +15,7 @@ End-to-end view of the **192.168.5.0/24** LAN: ISP edge through Astracap, Astraq
 | **ace** | `192.168.5.5` | `Po1` (`Gi2/0/13`–`16`) | Full LAN; SSH `ace` (root) | **WAN TCP 80/443** static NAT → ace; public name `ip1.lc1.nm.us.prestonhager.com` (`98.249.78.62`) | DNS, Caddy, monitoring, apps |
 | **crux** | `192.168.5.6` | **`Gi2/0/25`** (MAC `b8:85:84:a8:6d:b4`) | LAN SSH `crux` (root); no WAN NAT | Outbound PAT only | Wings node; ports: [crux-ports.md](../pterodactyl-nodes/crux-ports.md) |
 | **nova** | `192.168.5.7` | *unassigned* | **Physically disconnected** (Oct 2026) | No WAN NAT | Wings node; flake target `#nova` kept as a template; reserve IP until reattached |
-| **elara** | `192.168.5.8` | *not yet labelled* | LAN SSH (root, from ace); **online** (Oct 2026) | No WAN NAT | Dell OptiPlex Wings node, flake `#elara`; [elara.md](../pterodactyl-nodes/elara.md) |
+| **elara** | `192.168.5.8` | *not yet labelled* | **Physically disconnected** (2027-01-01) | No WAN NAT | Dell OptiPlex Wings node, flake `#elara` (may be replaced later); [elara.md](../pterodactyl-nodes/elara.md) |
 | **zenith** | `192.168.5.9` | *unassigned* | **Not connected** (SSH does not answer) | No WAN NAT | Dell OptiPlex, planned Wings node; flake `#zenith` exists, no hardware config yet; [zenith.md](../pterodactyl-nodes/zenith.md) |
 | **ace iDRAC** | `192.168.5.10` | `Gi2/0/47` | LAN HTTPS/Redfish only (`https://192.168.5.10`) | No WAN publish | OOB; [ace-idrac.md](../ace/idrac.md) |
 | **mars iDRAC** | `192.168.5.11` | **`Gi2/0/48`** (MAC `d4:ae:52:92:c5:a2`) | LAN HTTPS (iDRAC 6 UI) | No WAN publish | PowerEdge R410 OOB — **online**; [mars-idrac.md](../poweredge/mars-idrac.md) |

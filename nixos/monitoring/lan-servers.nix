@@ -24,8 +24,8 @@
   elara = {
     title = "elara";
     ip = "192.168.5.8";
-    role = "Hydrodactyl Wings node (Dell OptiPlex)";
-    lifecycle = "active";
+    role = "Hydrodactyl Wings node (physically disconnected)";
+    lifecycle = "disconnected";
     docs = "pterodactyl-nodes/elara.html";
     nodeExporter = true;
     probes = [

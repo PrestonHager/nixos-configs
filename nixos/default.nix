@@ -44,11 +44,12 @@ in
   # Accept the nvidia license if applicable
   nixpkgs.config.nvidia.acceptLicense = true;
 
-  # Configure kernel parameters
-  boot.kernelParams = [
-    "vm.overcommit_memory=1"
-    "vm.overcommit_ratio=150"
-  ];
+  # Configure kernel sysctl parameters (previously in boot.kernelParams without
+  # the sysctl. prefix, which the kernel ignored).
+  boot.kernel.sysctl = {
+    "vm.overcommit_memory" = 1;
+    "vm.overcommit_ratio" = 150;
+  };
 
   # Configure zsh for the users by default
   users.defaultUserShell = pkgs.zsh;
@@ -58,8 +59,8 @@ in
   boot.loader.systemd-boot.configurationLimit = 15;
   boot.loader.efi.canTouchEfiVariables = true;
 
-  # Enable network manager
-  networking.networkmanager.enable = true;
+  # Enable network manager (mkDefault so WSL and headless overrides stay clean)
+  networking.networkmanager.enable = lib.mkDefault true;
 
   # Enable the OOM killer
   systemd.oomd.enable = true;

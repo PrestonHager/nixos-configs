@@ -8,7 +8,7 @@ Main homelab server on a Dell PowerEdge R730xd at **192.168.5.5**.
 | Flake | `nixos-rebuild switch --flake /etc/nixos#ace` |
 | Gateway | 192.168.5.1 (Astracap) |
 | Resolver | 192.168.5.5, 1.1.1.1 |
-| Bond | `eno1` + `eno2` → `bond0` (802.3ad LACP) |
+| Bond | `eno1` + `eno3` → `bond0` (802.3ad LACP) |
 | iDRAC | **`192.168.5.10`** — see [iDRAC](idrac.md) |
 
 ## Stack
@@ -30,4 +30,4 @@ Config entry points:
 | `ace.prestonhager.com` | 192.168.5.5 (via Technitium CNAME) |
 | `ace.internal.prestonhager.com` | 192.168.5.5 |
 
-See child pages for per-service runbooks. Shared DNS, SSH, monitoring, and the [IDS deployment plan](../shared/security-ids-plan.md) are under **Shared**.
+See child pages for per-service runbooks and the [Config & Host Review (2027-01-01)](review-2027-01-01.md). Shared DNS, SSH, monitoring, and the [IDS deployment plan](../shared/security-ids-plan.md) are under **Shared**.

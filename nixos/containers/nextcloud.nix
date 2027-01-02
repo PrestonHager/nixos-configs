@@ -21,7 +21,7 @@ let
     chmod +x $out/bin/rclone
   '';
   nextcloudImage = "docker.io/library/nextcloud:35.0.4";
-  clamavImage = "docker.io/clamav/clamav:1.5.4";
+  clamavImage = "docker.io/clamav/clamav:1.5.5";
   # whiteboard v2.1.3, pinned by digest. Nextcloud 35 needs the 2.x app, which
   # needs a 2.x collaboration server.
   whiteboardImage = "ghcr.io/nextcloud-releases/whiteboard@sha256:7707215ccdec3e6ec9868e6fa8ecbc60512542fac50e716848ab347d5f440d30";
@@ -503,6 +503,7 @@ in
   homelab.keycloak = {
     clients.${oidcClientId} = {
       name = "Nextcloud";
+      baseUrl = "https://cloud.prestonhager.com";
       redirectUris = [ oidcRedirectUri ];
       secret = {
         file = config.sops.secrets."nextcloud-oidc-env".path;
@@ -997,7 +998,7 @@ in
         "--pod=nextcloud"
         "--env-file=${config.sops.secrets."nextcloud-db-environment".path}"
       ];
-      image = "docker.io/library/mariadb:12.3.3";
+      image = "docker.io/library/mariadb:12.3.4";
     };
     nextcloud-redis = {
       autoStart = true;
@@ -1011,7 +1012,7 @@ in
       # it is not on the command line).
       cmd = [ "redis-server" "/etc/redis-auth.conf" "--save" "60" "1" "--loglevel" "warning" "--bind" "127.0.0.1" ];
       extraOptions = [ "--pod=nextcloud" ];
-      image = "docker.io/library/redis:8.10.3";
+      image = "docker.io/library/redis:8.12.2";
     };
   };
 }

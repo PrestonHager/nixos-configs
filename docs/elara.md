@@ -16,6 +16,10 @@
 | WAN | None (same pattern as crux — LAN only + outbound PAT) |
 | Preferred TLS / Wings domain | `elara.lc1.nm.us.prestonhager.com` |
 
+## Status (2027-01-01)
+
+**Physically disconnected (expected).** `elara` (`192.168.5.8`) is currently off the network and may be replaced/repartitioned with a new machine at a later date. Monitoring (`nixos/monitoring/lan-servers.nix`), NFS cert export (`nixos/nfs/default.nix`), and Caddy vhost/TLS (`nixos/caddy/lib.nix`) now treat `elara` as `disconnected` / disabled. See [Network & Fleet Review (2027-01-01)](../shared/network-review-2027-01-01.md#elara-19216858--dell-optiplex-wings-node).
+
 ## Status (Oct 2026)
 
 **Online.** elara answers SSH from ace as root with root@ace's automation key; root's keys are declared only in `hosts/pterodactyl-nodes/default.nix` (the bootstrap-era `root@ph-nixos` RSA key was removed, and `~/.ssh/authorized_keys` files are ignored). Checked read-only on 2026-10-18: `wings` is `active` and the host runs NixOS 26.11. The deployed Wings binary was 1.12.3, older than the 1.13.4 the flake currently pins, so elara has not been rebuilt from the current tree yet.

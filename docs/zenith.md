@@ -21,5 +21,6 @@ Planned **Wings** node (Dell OptiPlex) at **192.168.5.9**.
 
 ## Related
 
+- [Network & Fleet Review (2027-01-01)](../shared/network-review-2027-01-01.md) — still planned/down; `#zenith` fails `nix eval` until `nixpkgs.hostPlatform` / hardware config is added
 - [Network topology](../shared/network-topology.md)
 - Other Wings nodes: [crux](crux.md) (`192.168.5.6`), [elara](elara.md) (`192.168.5.8`), [nova](nova.md) (`192.168.5.7`, disconnected)

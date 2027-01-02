@@ -39,5 +39,6 @@ dig @192.168.5.5 nova.lc1.nm.us.prestonhager.com +short   # expect 192.168.5.7
 
 ## Related
 
+- [Network & Fleet Review (2027-01-01)](../shared/network-review-2027-01-01.md) — still disconnected (`nova` down, expected); `#nova` evaluates cleanly
 - [Network topology](../shared/network-topology.md)
 - [Crux](crux.md) (same module tree)

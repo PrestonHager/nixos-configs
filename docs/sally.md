@@ -20,3 +20,5 @@ Dell PowerEdge **R320** host. Paired with a dedicated iDRAC OOB interface.
 | Host NIC / OS | Not connected |
 
 When cabling, label Astraquasar ports (e.g. `Sally_iDRAC` / `Sally`) and update [network-astraquasar-switch.md](../shared/network-astraquasar.md) + [network-topology.md](../shared/network-topology.md).
+
+> **2027-01-01 check:** Both `sally` (`192.168.5.16`) and `sally-iDRAC` (`192.168.5.12`) remain down (expected; not yet connected or added to `flake.nix`). See [Network & Fleet Review (2027-01-01)](../shared/network-review-2027-01-01.md).

@@ -1,4 +1,4 @@
-{ config, pkgs, ... }:
+{ config, lib, pkgs, ... }:
 
 {
   # Install required packages
@@ -19,8 +19,10 @@
 
   # Yubikey SSH Agent
   services.yubikey-agent.enable = true;
-  # And be sure to disable the normal SSH agent for this
+  # Disable other SSH agents that conflict with yubikey-agent (GNOME enables
+  # gcr-ssh-agent by default on newer nixpkgs).
   programs.ssh.startAgent = false;
+  services.gnome.gcr-ssh-agent.enable = lib.mkForce false;
 
   # Enable login via hardware keys
   security.pam = {

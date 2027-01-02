@@ -29,7 +29,11 @@ in {
     ../../nixos/matrix.nix
     # GitHub Actions self-hosted runners � docs/github-runner.md
     ../../nixos/services/github-runner.nix
-    # hardware configuration for the MSI Summit E16 Flip
+    # LAN/VPN-only one-step user onboarding GUI
+    ../../nixos/services/onboard.nix
+    # Homelab App Launcher at keycloak.prestonhager.com/
+    ../../nixos/services/launcher.nix
+    # hardware configuration for the Dell PowerEdge R730xd
     ../../hardware/dell-poweredge-730xd/hardware-configuration.nix
     # HomeKit bridge, LAN-only (docs/homebridge-ace.md)
     ../../nixos/homebridge
@@ -53,11 +57,8 @@ in {
     size = 32 * 1024; # MiB
   }];
 
-  # Redis (coolify-redis and the other Redis containers) warns "Memory overcommit
-  # must be enabled" and can fail BGSAVE/fork under memory pressure without it.
-  # The vm.overcommit_* entries in nixos/default.nix boot.kernelParams lack the
-  # sysctl. prefix and are ignored by the kernel, so set it here.
-  boot.kernel.sysctl."vm.overcommit_memory" = 1;
+  # vm.overcommit_memory and vm.overcommit_ratio are set via boot.kernel.sysctl
+  # in nixos/default.nix (required so Redis BGSAVE/fork succeeds under pressure).
 
   # Memory-bound host: keep concurrent derivations low, give each build more cores.
   nix.settings = {
@@ -146,6 +147,16 @@ in {
     };
   };
 
+  # Allow Antigravity's SSH remote server to tunnel to localhost only, from
+  # the LAN or tailnet. Keeps homelab.security.ssh.restrictForwarding = true
+  # globally so agent/X11/Unix-socket/remote forwarding and LAN tunneling stay
+  # blocked (TC-1.7).
+  services.openssh.extraConfig = ''
+    Match User root Address 192.168.5.0/24,100.64.0.0/10
+      AllowTcpForwarding local
+      PermitOpen 127.0.0.1:* localhost:* [::1]:*
+  '';
+
   # Both panels run Hydrodactyl (docs/hydrodactyl-migration-plan.md).
   homelab.panel.prod.flavor = "hydrodactyl";
   homelab.panel.test.flavor = "hydrodactyl";
@@ -201,6 +212,7 @@ in {
   # tuya.secretConfigured after adding secrets/homebridge.yaml to nix-secrets.
   homelab.homebridge = {
     enable = true;
+    hubspace.enable = true;
     tuya.enable = true;
     tuya.secretConfigured = false;
   };

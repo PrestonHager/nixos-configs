@@ -51,3 +51,9 @@ From a LAN client other than ace, `curl -m 5 http://192.168.5.15/` must time out
 ## Install notes (2026-10-20)
 
 Installed with nixos-anywhere from ace. The live ISO on iDRAC virtual media hit intermittent read errors (`setsid`, the ext4 module, `unshare`), so kexec was not usable and GRUB was installed by chrooting into the installed system. For a reinstall, put the ISO on USB or boot it with `copytoram`.
+
+## Latest review (2027-01-01)
+
+- **Workloads healthy:** 19 Docker containers running (0 unhealthy), 8% disk used, 19 GiB / 23 GiB RAM available, uptime 61d 2h.
+- **Action needed:** Running older generation `26.11.20261023.3ec6363` (kernel `6.18.55`, with **`6.18.58` built**). That older generation's `homelab-git-drift` still compares against retired `origin/dell-poweredge-r730xd` (false-positive drift alert), and `aide-check.service` failed on 601 `/etc/nixos` entries added since Nov 4. Redeploy from `main` and reboot to clear all three.
+- Full write-up: [Network & Fleet Review (2027-01-01)](../shared/network-review-2027-01-01.md#mars-192168515--dell-poweredge-r410-coolify-deploy-server).

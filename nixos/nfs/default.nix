@@ -20,11 +20,11 @@ let
     };
   };
   nodeNames = builtins.attrNames nodes;
-  # Only nodes that exist get an export and an NFS firewall hole: nova and
-  # zenith are not connected, and anything that took over their addresses
+  # Only nodes that exist get an export and an NFS firewall hole: elara, nova,
+  # and zenith are not connected, and anything that took over their addresses
   # would otherwise be handed their TLS keys. Caddy still writes all four
   # certificate directories (nixos/caddy/certificates.nix).
-  activeNodes = [ "crux" "elara" ];
+  activeNodes = [ "crux" ];
   active = lib.getAttrs activeNodes nodes;
 in {
   fileSystems = lib.mapAttrs' (name: _:

@@ -22,3 +22,8 @@ sudo nixos-rebuild switch --flake /etc/nixos#ph-nixos
 ```
 
 See **Shared → Network & SSH / Bitwarden** for Cisco device access and `bw ssh-agent` workflow.
+
+## Latest review (2027-01-01)
+
+- **Fixed in `/etc/nixos`:** `nix eval .#nixosConfigurations.ph-nixos` initially failed because `services.yubikey-agent.enable` (`nixos/yubikey.nix`) conflicted with GNOME's `services.gnome.gcr-ssh-agent.enable` on nixpkgs `c4761e9`. Disabled `gcr-ssh-agent` in `nixos/yubikey.nix`; both `ph-nixos` and `ph-nixos-wsl` now evaluate cleanly (`27.05.20261228.c4761e9`).
+- See [Network & Fleet Review (2027-01-01)](../shared/network-review-2027-01-01.md) and [`/etc/nixos` & Ace Review (2027-01-01)](../ace/review-2027-01-01.md).

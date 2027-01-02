@@ -22,6 +22,8 @@ let
     /var/lib/systemd p+i+u+g+sha256
     !/root/\.claude
     !/root/\.claude\.json
+    !/root/\.gemini
+    !/root/\.antigravity-hub-server
     !/etc/nixos/\.git
     !/etc/nixos/result
     !/etc/letsencrypt

@@ -54,10 +54,10 @@ rec {
 
   # Pterodactyl Wings nodes behind ace (TLS certs from Caddy, websocket
   # proxying for the panel). Only enabled nodes get a vhost and certificate;
-  # nova and zenith are disconnected.
+  # elara, nova, and zenith are disconnected.
   wingsNodes = {
     crux = { ip = "192.168.5.6"; enable = true; };
-    elara = { ip = "192.168.5.8"; enable = true; };
+    elara = { ip = "192.168.5.8"; enable = false; };
     nova = { ip = "192.168.5.7"; enable = false; };
     zenith = { ip = "192.168.5.9"; enable = false; };
   };
