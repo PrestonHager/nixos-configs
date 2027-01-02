@@ -207,8 +207,8 @@ let
         service = "ssh";
         service_role = "management";
         probe_location = "local";
-        # Wings node in service since 2026-10 (Dell OptiPlex).
-        service_tier = "essential";
+        # Offline: physically disconnected as of 2027-01-01 (may replace later).
+        service_tier = "non-essential";
         lifecycle = lifecycleOf "elara";
       };
     }
